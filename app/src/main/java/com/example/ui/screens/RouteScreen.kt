@@ -214,24 +214,25 @@ fun RouteScreen(
                 }
             }
 
-            // Turkey -> Saudi Arabia Documentary Route Player + İlâhi Music
-            item {
-                CinematicJourney3DCard(
-                    onCorridorShortcut = { isAmber ->
-                        selectedCorridorId = if (isAmber) {
-                            AlternateRoutesRepository.ID_SYRIA_JORDAN
-                        } else {
-                            AlternateRoutesRepository.ID_IRAQ_ARAR
+            // Direct navigation panel replaces the former route video.
+            if (stops.isNotEmpty()) {
+                item {
+                    RouteDirectNavigationCard(
+                        corridorTitle = selectedCorridor.shortTitle,
+                        firstStop = stops.first(),
+                        stopCount = stops.size,
+                        totalKm = totalOneWay,
+                        onStartNavigation = {
+                            val firstStop = stops.first()
+                            FormatUtils.openGoogleMaps(
+                                context,
+                                firstStop.lat,
+                                firstStop.lng,
+                                firstStop.name
+                            )
                         }
-                    },
-                    corridorId = selectedCorridorId,
-                    stops = stops,
-                    totalOneWayKm = totalOneWay,
-                    smoothAnimations = smoothAnimations,
-                    onNavigateToStop = { stop ->
-                        FormatUtils.openGoogleMaps(context, stop.lat, stop.lng, stop.name)
-                    }
-                )
+                    )
+                }
             }
 
             // Selected Corridor Summary Strip
@@ -268,38 +269,7 @@ fun RouteScreen(
                 }
             }
 
-            // Start turn-by-turn navigation to the first waypoint of the selected corridor.
-            if (stops.isNotEmpty()) {
-                item {
-                    OutlinedButton(
-                        onClick = {
-                            val firstStop = stops.first()
-                            FormatUtils.openGoogleMaps(context, firstStop.lat, firstStop.lng, firstStop.name)
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(56.dp)
-                            .testTag("start_route_navigation"),
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.5.dp, MetallicGold),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = GoldBright)
-                    ) {
-                        Icon(Icons.Rounded.Navigation, contentDescription = null, modifier = Modifier.size(21.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            "Güzergâh Navigasyonunu Başlat",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                    Text(
-                        "Navigasyon ilk durağa açılır. Her durakta sonraki etap için ilgili durağın navigasyonunu başlatabilirsiniz.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = SlateText,
-                        modifier = Modifier.padding(horizontal = 4.dp)
-                    )
-                }
-            }
+
 
             // Route corridor comparison/info strip
             if (selectedCorridor.isSyriaAvoided) {
@@ -801,5 +771,83 @@ private fun RouteStopTimelineCard(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun RouteDirectNavigationCard(
+    corridorTitle: String,
+    firstStop: RouteStop,
+    stopCount: Int,
+    totalKm: Int,
+    onStartNavigation: () -> Unit
+) {
+    MetallicCard(
+        modifier = Modifier.fillMaxWidth(),
+        borderColor = MetallicGold.copy(alpha = 0.55f),
+        contentPadding = PaddingValues(16.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Surface(
+                shape = CircleShape,
+                color = MetallicGold.copy(alpha = 0.16f),
+                border = BorderStroke(1.dp, MetallicGold.copy(alpha = 0.6f))
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Navigation,
+                    contentDescription = null,
+                    tint = GoldBright,
+                    modifier = Modifier.padding(12.dp).size(28.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "CANLI GÜZERGÂH NAVİGASYONU",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = GoldBright,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = corridorTitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = IvoryText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "$stopCount durak • ${FormatUtils.formatKm(totalKm)} • İlk hedef: ${firstStop.name}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SlateText,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(14.dp))
+        OutlinedButton(
+            onClick = onStartNavigation,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp)
+                .testTag("start_route_navigation"),
+            shape = RoundedCornerShape(14.dp),
+            border = BorderStroke(1.5.dp, MetallicGold),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = GoldBright)
+        ) {
+            Icon(Icons.Rounded.Navigation, contentDescription = null, modifier = Modifier.size(21.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                "Güzergâh Navigasyonunu Başlat",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        Text(
+            text = "Navigasyon seçili rotanın ilk durağına açılır. Diğer duraklardan etap navigasyonunu başlatabilirsiniz.",
+            style = MaterialTheme.typography.bodySmall,
+            color = SlateText,
+            modifier = Modifier.padding(top = 8.dp, start = 4.dp, end = 4.dp)
+        )
     }
 }
