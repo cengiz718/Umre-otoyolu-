@@ -1,0 +1,6 @@
+{
+  "name": "Arabanla Umre",
+  "description": "Kendi aracıyla Türkiye'den Mekke ve Medine'ye karayolu ile Umre yolculuğu planlayıcı, maliyet hesaplayıcı, çevrimdışı rehber ve yolculuk cüzdanı.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

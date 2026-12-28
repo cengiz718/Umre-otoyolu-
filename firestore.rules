@@ -1,0 +1,216 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core helper primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isSignedIn() { return request.auth != null; }
+
+    function isValidCategory(cat) {
+      return cat in ['Sınır Geçişi', 'Araç & Yakıt', 'Konaklama', 'Mekke & Medine', 'Genel Tavsiye'];
+    }
+
+    function isValidForumPost(data) {
+      return data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 60 &&
+             data.title is string && data.title.size() >= 5 && data.title.size() <= 100 &&
+             data.body is string && data.body.size() >= 10 && data.body.size() <= 2000 &&
+             data.category is string && isValidCategory(data.category) &&
+             data.visibility == 'PUBLIC' &&
+             (!('travelYear' in data) || (data.travelYear is string && data.travelYear.size() <= 10)) &&
+             (!('vehicleType' in data) || (data.vehicleType is string && data.vehicleType.size() <= 40)) &&
+             data.likesCount is int && data.likesCount >= 0 &&
+             data.commentsCount is int && data.commentsCount >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidForumComment(data) {
+      return data.postId is string && isValidId(data.postId) &&
+             data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 60 &&
+             data.body is string && data.body.size() >= 2 && data.body.size() <= 800 &&
+             data.visibility == 'PUBLIC' &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // Community Forum Posts
+    match /forumPosts/{postId} {
+      allow get: if isSignedIn() && isValidId(postId) && existing().visibility == 'PUBLIC';
+      allow list: if isSignedIn() && resource.data.visibility == 'PUBLIC';
+
+      allow create: if isSignedIn() &&
+                       isValidId(postId) &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().likesCount == 0 &&
+                       incoming().commentsCount == 0 &&
+                       incoming().keys().hasAll(['authorId', 'authorName', 'title', 'body', 'category', 'visibility', 'likesCount', 'commentsCount', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['authorId', 'authorName', 'title', 'body', 'category', 'travelYear', 'vehicleType', 'visibility', 'likesCount', 'commentsCount', 'createdAt', 'updatedAt']) &&
+                       isValidForumPost(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(postId) &&
+                       isValidForumPost(incoming()) &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().visibility == existing().visibility &&
+                       (
+                         // Author edit
+                         (request.auth.uid == existing().authorId &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'category', 'travelYear', 'vehicleType', 'updatedAt'])) ||
+                         // Like counter sync (+/-1)
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
+                          (incoming().likesCount == existing().likesCount + 1 ||
+                           incoming().likesCount == existing().likesCount - 1)) ||
+                         // Comment counter sync (+/-1)
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount', 'updatedAt']) &&
+                          (incoming().commentsCount == existing().commentsCount + 1 ||
+                           incoming().commentsCount == existing().commentsCount - 1))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(postId) && existing().authorId == request.auth.uid;
+
+      // Comments subcollection
+      match /comments/{commentId} {
+        allow get: if isSignedIn() && isValidId(postId) && isValidId(commentId) && existing().visibility == 'PUBLIC';
+        allow list: if isSignedIn() && resource.data.visibility == 'PUBLIC';
+
+        allow create: if isSignedIn() &&
+                         isValidId(postId) &&
+                         isValidId(commentId) &&
+                         incoming().postId == postId &&
+                         incoming().authorId == request.auth.uid &&
+                         incoming().keys().hasAll(['postId', 'authorId', 'authorName', 'body', 'visibility', 'createdAt']) &&
+                         incoming().keys().hasOnly(['postId', 'authorId', 'authorName', 'body', 'visibility', 'createdAt']) &&
+                         isValidForumComment(incoming()) &&
+                         exists(/databases/$(database)/documents/forumPosts/$(postId));
+
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(postId) && isValidId(commentId) && existing().authorId == request.auth.uid;
+      }
+    }
+
+    // Per-user private liked posts tracking
+    match /users/{userId}/likedPosts/{postId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(postId);
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       request.auth.uid == userId &&
+                       isValidId(postId) &&
+                       incoming().keys().hasAll(['postId', 'createdAt']) &&
+                       incoming().keys().hasOnly(['postId', 'createdAt']) &&
+                       incoming().postId == postId &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time;
+
+      allow update: if false;
+      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(postId);
+    }
+
+    // Helpers for invite-code protected Travel Groups
+    function isValidGroupCode(code) {
+      return code is string && code.size() >= 6 && code.size() <= 16 && code.matches('^[A-Z0-9]+$');
+    }
+
+    function isGroupMember(groupId) {
+      return isSignedIn() &&
+             exists(/databases/$(database)/documents/travelGroups/$(groupId)) &&
+             request.auth.uid in get(/databases/$(database)/documents/travelGroups/$(groupId)).data.memberUids;
+    }
+
+    function isValidTravelGroup(data) {
+      return data.name is string && data.name.size() >= 2 && data.name.size() <= 60 &&
+             data.creatorUid is string && data.creatorUid.size() >= 1 && data.creatorUid.size() <= 128 &&
+             (!('meetingNote' in data) || (data.meetingNote is string && data.meetingNote.size() <= 160)) &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 25 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidGroupMember(data, memberUid) {
+      return data.uid == memberUid &&
+             data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 60 &&
+             (!('statusNote' in data) || (data.statusNote is string && data.statusNote.size() <= 120)) &&
+             data.sharingEnabled is bool &&
+             data.latitude is number && data.latitude >= -90 && data.latitude <= 90 &&
+             data.longitude is number && data.longitude >= -180 && data.longitude <= 180 &&
+             data.accuracyMeters is number && data.accuracyMeters >= 0 &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // Invite-code protected travel groups (prevents enumeration of other groups)
+    match /travelGroups/{groupId} {
+      // Exact doc lookup allowed for signed-in users who possess the secret invite code
+      allow get: if isSignedIn() && isValidGroupCode(groupId);
+      // Listing only returns groups where caller is explicitly a member
+      allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+      allow create: if isSignedIn() &&
+                       isValidGroupCode(groupId) &&
+                       incoming().creatorUid == request.auth.uid &&
+                       incoming().memberUids == [request.auth.uid] &&
+                       incoming().keys().hasAll(['name', 'creatorUid', 'memberUids', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['name', 'creatorUid', 'meetingNote', 'memberUids', 'createdAt', 'updatedAt']) &&
+                       isValidTravelGroup(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidGroupCode(groupId) &&
+                       isValidTravelGroup(incoming()) &&
+                       incoming().creatorUid == existing().creatorUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Creator updates group name or meeting point note
+                         (request.auth.uid == existing().creatorUid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'meetingNote', 'updatedAt'])) ||
+                         // Signed-in user joins by adding ONLY their own UID
+                         (!(request.auth.uid in existing().memberUids) &&
+                          request.auth.uid in incoming().memberUids &&
+                          incoming().memberUids.size() == existing().memberUids.size() + 1 &&
+                          incoming().memberUids.hasAll(existing().memberUids) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt'])) ||
+                         // Existing member leaves by removing ONLY their own UID
+                         (request.auth.uid in existing().memberUids &&
+                          !(request.auth.uid in incoming().memberUids) &&
+                          existing().memberUids.size() == incoming().memberUids.size() + 1 &&
+                          existing().memberUids.hasAll(incoming().memberUids) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() && isValidGroupCode(groupId) && existing().creatorUid == request.auth.uid;
+
+      // Self-owned member GPS coordinates inside group
+      match /members/{memberUid} {
+        allow get, list: if isSignedIn() && isValidGroupCode(groupId) && isGroupMember(groupId);
+
+        allow create: if isSignedIn() &&
+                         isValidGroupCode(groupId) &&
+                         request.auth.uid == memberUid &&
+                         isGroupMember(groupId) &&
+                         incoming().keys().hasAll(['uid', 'displayName', 'sharingEnabled', 'latitude', 'longitude', 'accuracyMeters', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['uid', 'displayName', 'statusNote', 'sharingEnabled', 'latitude', 'longitude', 'accuracyMeters', 'updatedAt']) &&
+                         isValidGroupMember(incoming(), memberUid);
+
+        allow update: if isSignedIn() &&
+                         isValidGroupCode(groupId) &&
+                         request.auth.uid == memberUid &&
+                         isGroupMember(groupId) &&
+                         incoming().keys().hasAll(['uid', 'displayName', 'sharingEnabled', 'latitude', 'longitude', 'accuracyMeters', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['uid', 'displayName', 'statusNote', 'sharingEnabled', 'latitude', 'longitude', 'accuracyMeters', 'updatedAt']) &&
+                         isValidGroupMember(incoming(), memberUid);
+
+        allow delete: if isSignedIn() &&
+                         isValidGroupCode(groupId) &&
+                         request.auth.uid == memberUid;
+      }
+    }
+  }
+}

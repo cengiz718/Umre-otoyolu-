@@ -1,0 +1,671 @@
+{
+  "tariffs": {
+    "defaultUsdToTry": 51.65,
+    "defaultSarToTry": 13.75,
+    "outbound": {
+      "trExitFeeTryPerPerson": 1250,
+      "syriaVehicleEntryUsdPerCar": 100,
+      "syriaTransitVisaUsdPerPerson": 25,
+      "syriaVehicleExitUsdPerCar": 5,
+      "jordanInsuranceUsdPerCar": 80,
+      "jordanEntryTaxUsdPerUnit": 30,
+      "saudiInsuranceSarPerCar": 460,
+      "saudiVisaUsdPerPerson": 107
+    },
+    "inbound": {
+      "saudiExitFee": 0,
+      "jordanEntryTaxUsdPerUnit": 30,
+      "syriaVehicleEntryUsdPerCar": 100,
+      "syriaTransitVisaUsdPerPerson": 25,
+      "syriaVehicleExitUsdPerCar": 5,
+      "trEntryFee": 0
+    },
+    "stay": {
+      "makkahRoomSarPerNight": 80,
+      "dailyFoodSarPerPerson": 40,
+      "madinahRoomMinSar": 250,
+      "madinahRoomMaxSar": 350,
+      "madinahRoomDefaultSar": 300,
+      "roomCapacity": 4,
+      "fuelMinTryPerCar": 10000,
+      "fuelMaxTryPerCar": 15000,
+      "fuelDefaultTryPerCar": 12500
+    },
+    "flightTourComparison": {
+      "minUsdPerPerson": 1430,
+      "maxUsdPerPerson": 1795
+    }
+  },
+  "originCities": [
+    { "id": "cilvegozu", "name": "Cilvegözü (Hatay)", "extraKmToBorder": 0 },
+    { "id": "adana", "name": "Adana", "extraKmToBorder": 185 },
+    { "id": "gaziantep", "name": "Gaziantep", "extraKmToBorder": 195 },
+    { "id": "mersin", "name": "Mersin", "extraKmToBorder": 255 },
+    { "id": "konya", "name": "Konya", "extraKmToBorder": 525 },
+    { "id": "kayseri", "name": "Kayseri", "extraKmToBorder": 465 },
+    { "id": "ankara", "name": "Ankara", "extraKmToBorder": 670 },
+    { "id": "izmir", "name": "İzmir", "extraKmToBorder": 1085 },
+    { "id": "istanbul", "name": "İstanbul", "extraKmToBorder": 1110 },
+    { "id": "bursa", "name": "Bursa", "extraKmToBorder": 1010 },
+    { "id": "trabzon", "name": "Trabzon", "extraKmToBorder": 945 },
+    { "id": "diyarbakir", "name": "Diyarbakır", "extraKmToBorder": 505 }
+  ],
+  "routeStops": [
+    {
+      "id": "stop_cilvegozu",
+      "order": 1,
+      "name": "Cilvegözü (Hatay)",
+      "country": "Türkiye Çıkış",
+      "countryCode": "TR",
+      "legKmToNext": 415,
+      "estimatedDriveHours": "0 sa (Başlangıç)",
+      "legDriveHours": "5,5 - 6,5 sa",
+      "roadCondition": "Otoyol ve bölünmüş asfalt; sınır yoğunluğuna göre 1-3 saat işlem süresi planlayın.",
+      "borderWarning": "Yurt dışı çıkış harcı (1.250 TL/kişi), yeşil sigorta / ruhsat aslı ve vekaletname (araç başkasına aitse) kontrol edilir. N1/kamyonet ruhsatlı araçlar ek işleme tabidir.",
+      "fuelAndBreak": "Sınır öncesi Hatay/Reyhanlı'da deponuzu tam doldurun ve yanınızda nakit USD (küçük banknot) bulundurun.",
+      "lat": 36.2248,
+      "lng": 36.6975,
+      "isBorder": true
+    },
+    {
+      "id": "stop_damascus",
+      "order": 2,
+      "name": "Şam",
+      "country": "Suriye",
+      "countryCode": "SY",
+      "legKmToNext": 203,
+      "estimatedDriveHours": "5,5 - 6,5 sa",
+      "legDriveHours": "3 - 4 sa",
+      "roadCondition": "M5 otoyolu yer yer onarım gören kesimlere sahiptir; gündüz sürüşü şiddetle önerilir.",
+      "borderWarning": "Suriye araç girişi 100 USD/araç, transit vize 25 USD/kişi ve çıkışta 5 USD/araç ödenir. Ödemeleri nakit USD ile hazırlayın. Gece sürüşünden kaçının.",
+      "fuelAndBreak": "Ana arter üzerindeki büyük istasyonlardan yakıt alın. Şam merkezinde güvenli otoparklı tesislerde konaklama ve kısa dinlenme verin.",
+      "lat": 33.5138,
+      "lng": 36.2765,
+      "isBorder": true
+    },
+    {
+      "id": "stop_amman",
+      "order": 3,
+      "name": "Amman",
+      "country": "Ürdün",
+      "countryCode": "JO",
+      "legKmToNext": 218,
+      "estimatedDriveHours": "8,5 - 10,5 sa",
+      "legDriveHours": "2,5 - 3 sa",
+      "roadCondition": "Nasib/Caber sınır kapısı sonrası yüksek standartlı asfalt otoyol. Şehir çevresi trafiği yoğun olabilir.",
+      "borderWarning": "Ürdün araç sigortası 54 JOD (~80 USD/araç) ve giriş vergisi 20 JOD (~30 USD). Küçük miktar Ürdün Dinarı (JOD) bozdurmanız işlemleri hızlandırır.",
+      "fuelAndBreak": "Yemek ve geceleme için en güvenli ara durak. Araçlar için kapalı/güvenli otoparklı aile otelleri ve temiz lokantalar mevcuttur.",
+      "lat": 31.9454,
+      "lng": 35.9284,
+      "isBorder": true
+    },
+    {
+      "id": "stop_maan",
+      "order": 4,
+      "name": "Ma'an",
+      "country": "Ürdün",
+      "countryCode": "JO",
+      "legKmToNext": 210,
+      "estimatedDriveHours": "11 - 13,5 sa",
+      "legDriveHours": "2,5 - 3 sa",
+      "roadCondition": "Desert Highway (Çöl Otoyolu - Route 15) düz ve rahattır; yan rüzgar ve yer yer hız tümseklerine dikkat edin.",
+      "borderWarning": "Müdevvere (Al-Mudawarra) sınır kapısı öncesi Ürdün'deki son büyük yerleşimdir. Çıkış belgelerinizi ve araç sigorta poliçesini el altında tutun.",
+      "fuelAndBreak": "Suudi sınırına girmeden önce dinlenme, sıcak yemek, su stoku ve yakıt takviyesi için ideal noktadır.",
+      "lat": 30.1949,
+      "lng": 35.7342,
+      "isBorder": false
+    },
+    {
+      "id": "stop_tabuk",
+      "order": 5,
+      "name": "Tebük",
+      "country": "Suudi Arabistan Giriş",
+      "countryCode": "SA",
+      "legKmToNext": 261,
+      "estimatedDriveHours": "13,5 - 16,5 sa",
+      "legDriveHours": "3 sa",
+      "roadCondition": "Geniş ve pürüzsüz duble çöl otoyolu; radar hız kameraları aktiftir (genelde 120 km/s).",
+      "borderWarning": "Halat Ammar kapısında Suudi 3 aylık araç sigortası (460 SAR/araç) ve 90 günlük vize (107 USD/kişi, yeşil pasaport dahil) kontrol edilir. Araç içi ilaç ve yasaklı madde denetimi sıkıdır.",
+      "fuelAndBreak": "Suudi Arabistan'da yakıt oldukça ekonomiktir. Tebük'te dinlenebilir, yerel eSIM/SIM kart temin edip SAR çekebilirsiniz.",
+      "lat": 28.3835,
+      "lng": 36.5662,
+      "isBorder": true
+    },
+    {
+      "id": "stop_tayma",
+      "order": 6,
+      "name": "Teyma",
+      "country": "Suudi Arabistan",
+      "countryCode": "SA",
+      "legKmToNext": 256,
+      "estimatedDriveHours": "16,5 - 19,5 sa",
+      "legDriveHours": "2,5 - 3 sa",
+      "roadCondition": "Açık çöl yolu; asfalt kalitesi çok iyi. Gündüz sıcaklık yüksek, gece ise çöl soğuğu yaşanabilir.",
+      "borderWarning": "Sınır işlemi yoktur. Yolda deve geçişi uyarı levhalarına özellikle alacakaranlıkta dikkat edin.",
+      "fuelAndBreak": "Her 100-120 km'de büyük SASCO/Aldrees istasyonları, mescit ve temiz lavabo bulunur. Deponuzu yarıdan aşağı düşürmeyin.",
+      "lat": 27.6222,
+      "lng": 38.5439,
+      "isBorder": false
+    },
+    {
+      "id": "stop_khaybar",
+      "order": 7,
+      "name": "Hayber",
+      "country": "Suudi Arabistan",
+      "countryCode": "SA",
+      "legKmToNext": 173,
+      "estimatedDriveHours": "19 - 22,5 sa",
+      "legDriveHours": "2 sa",
+      "roadCondition": "Volkanik bazalt araziler arasında modern bölünmüş yol; hafif eğimler vardır.",
+      "borderWarning": "Medine'ye yaklaştıkça radar sıklığı artar. Emniyet kemeri ve hız limitine (120 km/s) titizlikle uyun.",
+      "fuelAndBreak": "Tarihi Hayber vahasında kısa mola ve çay/kahve arası verebilirsiniz. Medine'ye son 2 saatlik sürüş öncesi araç lastik basıncını kontrol edin.",
+      "lat": 25.6989,
+      "lng": 39.2931,
+      "isBorder": false
+    },
+    {
+      "id": "stop_madinah",
+      "order": 8,
+      "name": "Medine",
+      "country": "Suudi Arabistan",
+      "countryCode": "SA",
+      "legKmToNext": 426,
+      "estimatedDriveHours": "21 - 24,5 sa",
+      "legDriveHours": "4,5 - 5 sa",
+      "roadCondition": "Mescid-i Nebevi çevresi düzenli fakat namaz vakitlerinde yoğundur. Otoparklı otel tercih edin.",
+      "borderWarning": "Ziyaret için Nusuk uygulamasından Ravza-i Mutahhara randevunuzu önceden alın. Medine-Mekke arası Hicret Otoyolu yüksek kaliteli ve aydınlatmalıdır.",
+      "fuelAndBreak": "Konaklama ortalama 250-350 SAR/gece (4 kişilik oda). Mekke'ye çıkışta Zülhuleyfe (Abyar Ali) Mikat noktasında ihrama girilir.",
+      "lat": 24.4672,
+      "lng": 39.6112,
+      "isBorder": false
+    },
+    {
+      "id": "stop_makkah",
+      "order": 9,
+      "name": "Mekke (Varış)",
+      "country": "Suudi Arabistan",
+      "countryCode": "SA",
+      "legKmToNext": 0,
+      "estimatedDriveHours": "25,5 - 29,5 sa",
+      "legDriveHours": "Varış Noktası",
+      "roadCondition": "Mekke girişinde trafik kontrol noktaları mevcuttur; sadece Müslüman ziyaretçilere ve geçerli vizeye sahip araçlara izin verilir.",
+      "borderWarning": "Harem-i Şerif çevresi araç trafiğine büyük ölçüde kapalıdır. Aracınızı Kuday (Kudai) veya otel otoparkına bırakıp servis/ring kullanın.",
+      "fuelAndBreak": "Uygun fiyatlı konaklama ~80 SAR/gece (4 kişilik oda). Günlük yemek bütçesi kişi başı ~40 SAR planlanabilir. Umreniz kabul olsun!",
+      "lat": 21.4225,
+      "lng": 39.8262,
+      "isBorder": false
+    }
+  ],
+  "guideItems": [
+    {
+      "id": "g_dam_hotel_1",
+      "city": "Şam",
+      "country": "Suriye",
+      "category": "Konaklama",
+      "title": "Otoyol Üzeri Güvenli Aile Konaklaması",
+      "subtitle": "Kapalı otoparklı, M5 çıkışına yakın transit tesisler",
+      "description": "Şam'da uzun araç yolculuğu sonrası şehir içi trafiğine girmeden otoyol bağlantılı, 24 saat güvenlikli kapalı otopark sunan aile otelleri tercih edilmelidir.",
+      "priceRange": "40 - 65 USD / gece",
+      "parking": true,
+      "familyFriendly": true,
+      "haramAccess": "Transit Ara Durak",
+      "tip": "Giriş öncesi otoparkın SUV/bagajlı araç yüksekliğine uygun olduğunu teyit edin.",
+      "imageKey": "route"
+    },
+    {
+      "id": "g_dam_food_1",
+      "city": "Şam",
+      "country": "Suriye",
+      "category": "Yemek",
+      "title": "Şam Yerel Izgara & Çorba Lokantaları",
+      "subtitle": "Taze lavaş, mercimek çorbası ve tavuk şiş",
+      "description": "Eski Şam çevresi ve ana bulvar üzerindeki temiz aile lokantalarında hijyenik, uygun fiyatlı Şam mutfağı lezzetleri ve sıcak çay molası verilebilir.",
+      "priceRange": "5 - 10 USD / kişi",
+      "parking": true,
+      "familyFriendly": true,
+      "haramAccess": "M5 Güzergahı",
+      "tip": "Şişelenmiş kapalı su tercih edin ve ödemeyi küçük USD veya yerel para ile yapın.",
+      "imageKey": "route"
+    },
+    {
+      "id": "g_dam_rest_1",
+      "city": "Şam",
+      "country": "Suriye",
+      "category": "Dinlenme Tesisi",
+      "title": "Humus - Şam M5 Büyük İstasyonları",
+      "subtitle": "Yakıt, mescit ve kısa mola noktası",
+      "description": "Gündüz saatlerinde araç kontrolü, yakıt ikmali ve ailece kısa dinlenme için ana otoyol üzerindeki aydınlatmalı büyük istasyonları kullanın.",
+      "priceRange": "Ücretsiz Mola / ~10 USD",
+      "parking": true,
+      "familyFriendly": true,
+      "haramAccess": "Otoyol Üzeri",
+      "tip": "Hava kararmadan önce Amman yönüne çıkış yapmaya özen gösterin.",
+      "imageKey": "route"
+    },
+    {
+      "id": "g_amm_hotel_1",
+      "city": "Amman",
+      "country": "Ürdün",
+      "category": "Konaklama",
+      "title": "Abdalı & Batı Amman Aile Apart Otelleri",
+      "subtitle": "Ücretsiz özel otoparklı, geniş aile süitleri",
+      "description": "Tebük yolculuğu öncesi en konforlu dinlenme durağıdır. 4-5 kişilik ailelere uygun mutfaklı süitler ve güvenlikli açık/kapalı otopark seçenekleri mevcuttur.",
+      "priceRange": "55 - 85 USD / gece",
+      "parking": true,
+      "familyFriendly": true,
+      "haramAccess": "Güvenli Transit Üssü",
+      "tip": "Kahvaltı dahil ve erken çıkış (06:00) imkanı veren tesisleri seçin.",
+      "imageKey": "route"
+    },
+    {
+      "id": "g_amm_food_1",
+      "city": "Amman",
+      "country": "Ürdün",
+      "category": "Yemek",
+      "title": "Geleneksel Mansaf & Humus Sofraları",
+      "subtitle": "Ürdün'ün meşhur kuzu etli mansafı ve falafel",
+      "description": "Amman şehir merkezi ve çevre yolu üzerindeki köklü lokantalarda doyurucu mansaf, maklube ve taze humus-falafel çeşitleri uygun fiyatla sunulur.",
+      "priceRange": "7 - 12 USD / kişi",
+      "parking": true,
+      "familyFriendly": true,
+      "haramAccess": "Desert Highway Girişi",
+      "tip": "Aile bölümü (Family Section) olan temiz mekanları tercih edin.",
+      "imageKey": "route"
+    },
+    {
+      "id": "g_amm_food_2",
+      "city": "Amman",
+      "country": "Ürdün",
+      "category": "Yemek",
+      "title": "Şehri Çevreleyen Kahve & Künefe Durakları",
+      "subtitle": "Sıcak Nabulsi künefe ve kakuleli kahve",
+      "description": "Yorgunluğu atmak için taze sıcak künefe ve Arap kahvesi ikram eden tanınmış tatlıcılar hem temiz hem de oldukça ekonomiktir.",
+      "priceRange": "3 - 6 USD / kişi",
+      "parking": true,
+      "familyFriendly": true,
+      "haramAccess": "Merkez",
+      "tip": "Kart geçerliliği yüksektir ancak ufak harcamalar için JOD nakit bulundurun.",
+      "imageKey": "route"
+    },
+    {
+      "id": "g_tab_hotel_1",
+      "city": "Tebük",
+      "country": "Suudi Arabistan",
+      "category": "Konaklama",
+      "title": "Tebük Otoyol Kenarı Apart & İş Otelleri",
+      "subtitle": "Geniş otopark, temiz odalar, 24 saat resepsiyon",
+      "description": "Sınır geçiş yorgunluğunu atmak için Halat Ammar yolundan Tebük'e ulaşıldığında ilk geceyi geçirmek adına güvenli ve ekonomik aile daireleri idealdir.",
+      "priceRange": "180 - 260 SAR / gece",
+      "parking": true,
+      "familyFriendly": true,
+      "haramAccess": "Suudi İlk Durak",
+      "tip": "Klima ve sıcak su kontrolünü girişte yapın; erken yola çıkmak için idealdir.",
+      "imageKey": "route"
+    },
+    {
+      "id": "g_tab_food_1",
+      "city": "Tebük",
+      "country": "Suudi Arabistan",
+      "category": "Yemek",
+      "title": "Buhari Pilavı & Kömürde Tavuk (Şevaye)",
+      "subtitle": "Hızlı, doyurucu ve bütçe dostu yerel lezzet",
+      "description": "Suudi Arabistan boyunca en güvenilir ve ekonomik yemek seçeneğidir. Yarım tavuk ve baharatlı Buhari pilavı 2 kişiyi rahatça doyurur.",
+      "priceRange": "20 - 35 SAR / kişi",
+      "parking": true,
+      "familyFriendly": true,
+      "haramAccess": "Tebük Merkez",
+      "tip": "Günlük 40 SAR yemek bütçesine kolaylıkla uyulabilir.",
+      "imageKey": "route"
+    },
+    {
+      "id": "g_tab_rest_1",
+      "city": "Tebük",
+      "country": "Suudi Arabistan",
+      "category": "Dinlenme Tesisi",
+      "title": "SASCO & Aldrees Otoyol Plazaları",
+      "subtitle": "Modern market, mescit, temiz WC ve 24 saat yakıt",
+      "description": "Tebük - Teyma - Hayber hattında düzenli aralıklarla bulunan kurumsal istasyonlar; kahve, atıştırmalık, lastik havası ve namaz için en güvenilir noktalardır.",
+      "priceRange": "15 - 30 SAR / mola",
+      "parking": true,
+      "familyFriendly": true,
+      "haramAccess": "Çöl Otoyolu",
+      "tip": "Aracınızı gölge alanlara park edin; motor suyunu düzenli kontrol edin.",
+      "imageKey": "route"
+    },
+    {
+      "id": "g_med_hotel_1",
+      "city": "Medine",
+      "country": "Suudi Arabistan",
+      "category": "Konaklama",
+      "title": "Merkeziye & Ring Hattı Aile Otelleri",
+      "subtitle": "Mescid-i Nebevi'ye yürüme veya 5 dk servis",
+      "description": "Medine'de 4 kişilik aile odaları konuma göre gecelik ortalama 250 - 350 SAR aralığındadır. Kapalı otoparkı olan tesisler büyük konfor sağlar.",
+      "priceRange": "250 - 350 SAR / gece",
+      "parking": true,
+      "familyFriendly": true,
+      "haramAccess": "Harem'e 300m - 1,5 km",
+      "tip": "Otel rezervasyonunda yeraltı otopark yüksekliğinin tavan bagajına uygunluğunu sorun.",
+      "imageKey": "madinah"
+    },
+    {
+      "id": "g_med_food_1",
+      "city": "Medine",
+      "country": "Suudi Arabistan",
+      "category": "Yemek",
+      "title": "Al-Baik & Temiz Türk/Osmanlı Lokantaları",
+      "subtitle": "Ekonomik menüler, çorba, döner ve kebap çeşitleri",
+      "description": "Mescid-i Nebevi çevresinde hem Al-Baik gibi uygun fiyatlı zincirler hem de Türk damak tadına hitap eden hijyenik aile restoranları bulunur.",
+      "priceRange": "18 - 40 SAR / kişi",
+      "parking": true,
+      "familyFriendly": true,
+      "haramAccess": "Merkeziye Bölgesi",
+      "tip": "Yoğun namaz çıkışları öncesi yemek siparişi vererek bekleme süresini azaltın.",
+      "imageKey": "madinah"
+    },
+    {
+      "id": "g_med_rest_1",
+      "city": "Medine",
+      "country": "Suudi Arabistan",
+      "category": "Dinlenme Tesisi",
+      "title": "Zülhuleyfe (Abyar Ali) Mikat Noktası",
+      "subtitle": "İhram, abdest, geniş otopark ve duş alanları",
+      "description": "Medine'den Mekke'ye karayolu ile giderken ihrama girilen ana mikat camisidir. Büyük araç otoparkı, temiz gusül ve dinlenme alanları mevcuttur.",
+      "priceRange": "Ücretsiz",
+      "parking": true,
+      "familyFriendly": true,
+      "haramAccess": "Medine Çıkışı",
+      "tip": "Araçta yedek ihram terliği ve ihram iğnesi/kemeri bulundurun.",
+      "imageKey": "madinah"
+    },
+    {
+      "id": "g_mek_hotel_1",
+      "city": "Mekke",
+      "country": "Suudi Arabistan",
+      "category": "Konaklama",
+      "title": "Aziziye & Mahbesül Cin Ekonomik Aile Otelleri",
+      "subtitle": "4 kişilik oda ~80 SAR bazlı ekonomik seçenekler",
+      "description": "Aracıyla gelen misafirler için Harem trafiğine girmeden konaklanabilen, 24 saat ücretsiz ring servisli ve çevresinde ücretsiz/geniş park alanı bulunan otellerdir.",
+      "priceRange": "80 SAR / gece (4 kişilik baz)",
+      "parking": true,
+      "familyFriendly": true,
+      "haramAccess": "24 Sa Ring Servis (5-10 dk)",
+      "tip": "Aziziye bölgesinde park sorunu yoktur; Harem'e servisle kolayca inilir.",
+      "imageKey": "makkah"
+    },
+    {
+      "id": "g_mek_food_1",
+      "city": "Mekke",
+      "country": "Suudi Arabistan",
+      "category": "Yemek",
+      "title": "Aziziye Türk Lokantaları & Mandi Sofraları",
+      "subtitle": "Mercimek çorbası, güveç, mandi ve taze pide",
+      "description": "Günlük 40 SAR kişi başı yemek bütçesiyle doyurucu ev yemeği, kuzu/tavuk mandi ve taze sıkım meyve sularına kolayca ulaşabilirsiniz.",
+      "priceRange": "20 - 40 SAR / kişi",
+      "parking": true,
+      "familyFriendly": true,
+      "haramAccess": "Aziziye & Kuday",
+      "tip": "Sabah kahvaltısı için sıcak tamis ekmeği ve peynir/hurma hem ekonomik hem lezzetlidir.",
+      "imageKey": "makkah"
+    },
+    {
+      "id": "g_mek_rest_1",
+      "city": "Mekke",
+      "country": "Suudi Arabistan",
+      "category": "Dinlenme Tesisi",
+      "title": "Kuday (Kudai) Büyük Araç Otoparkı",
+      "subtitle": "Harem'e direkt otobüs aktarmalı güvenli park alanı",
+      "description": "Mekke'de kendi aracıyla gelenlerin en sık kullandığı geniş park merkezidir. Aracınızı güvenle bırakıp direkt Mescid-i Haram servislerine binebilirsiniz.",
+      "priceRange": "Düşük saatlik/günlük ücret",
+      "parking": true,
+      "familyFriendly": true,
+      "haramAccess": "Direkt Harem Servisi",
+      "tip": "Aracınızı park ettiğiniz bölge kodunun fotoğrafını çekin.",
+      "imageKey": "makkah"
+    }
+  ],
+  "checklistItems": [
+    {
+      "id": "chk_passport",
+      "category": "Pasaport & Vize",
+      "title": "En az 6 ay geçerli pasaport (tüm yolcular)",
+      "detail": "Hasarsız, yıpranmamış ve en az 2 boş sayfası bulunan çipli pasaportlar.",
+      "critical": true
+    },
+    {
+      "id": "chk_saudi_visa",
+      "category": "Pasaport & Vize",
+      "title": "Suudi Arabistan 90 Günlük Vize (107 USD)",
+      "detail": "Yeşil (Hususi) pasaport sahipleri dahil herkes için Suudi Arabistan vizesi zorunludur! Online/e-vize çıktısını dosyanızda taşıyın.",
+      "critical": true
+    },
+    {
+      "id": "chk_syria_visa",
+      "category": "Pasaport & Vize",
+      "title": "Suriye Transit Vize Hazırlığı (25 USD/kişi)",
+      "detail": "Gidiş ve dönüşte ayrı ayrı uygulanır. Nakit USD ile sınırda ödeme planlayın.",
+      "critical": true
+    },
+    {
+      "id": "chk_tr_exit_fee",
+      "category": "Pasaport & Vize",
+      "title": "Türkiye Yurt Dışı Çıkış Harcı (1.250 TL/kişi)",
+      "detail": "Sınır kapısı yoğunluğunu beklemeden Dijital Vergi Dairesi veya mobil bankacılıktan önceden yatırıp dekontunu alın.",
+      "critical": false
+    },
+    {
+      "id": "chk_nusuk",
+      "category": "Pasaport & Vize",
+      "title": "Nusuk Uygulaması & Umre/Ravza Randevusu",
+      "detail": "Vize onaylandıktan sonra Nusuk uygulamasından Umre ve Ravza randevularını alın ve QR kodlarını kaydedin.",
+      "critical": false
+    },
+    {
+      "id": "chk_idp",
+      "category": "Araç Evrakları & Sigorta",
+      "title": "Uluslararası Ehliyet (Touring / TTOK)",
+      "detail": "Yeni tip çipli Türk ehliyetine ek olarak Türkiye Turing ve Otomobil Kurumu'ndan alınan uluslararası sürücü belgesi önerilir.",
+      "critical": true
+    },
+    {
+      "id": "chk_registration",
+      "category": "Araç Evrakları & Sigorta",
+      "title": "Araç Ruhsat Aslı & Ruhsat Sınıfı Kontrolü (M1/N1)",
+      "detail": "Kamyonet (N1/Ticari) ruhsatlı araçlarda sınırda ek sigorta, geçici ithalat veya otomobil (M1) sınıf şartı uygulanabilir.",
+      "critical": true
+    },
+    {
+      "id": "chk_poa",
+      "category": "Araç Evrakları & Sigorta",
+      "title": "Noter Onaylı Vekaletname (Araç başkasına aitse)",
+      "detail": "Araç sürücünün üzerine değilse (şirket/eş/baba vb.), yurt dışına çıkış yetkili noter tasdikli İngilizce/Arapça tercümeli vekaletname şarttır.",
+      "critical": true
+    },
+    {
+      "id": "chk_insurances",
+      "category": "Araç Evrakları & Sigorta",
+      "title": "Ürdün (80 USD) & Suudi (460 SAR) Araç Sigortaları",
+      "detail": "Sınır kapılarında nakit/kart ile yaptırılır. Poliçeleri dönüş çıkışına kadar araç torpidosunda muhafaza edin.",
+      "critical": false
+    },
+    {
+      "id": "chk_cash_fx",
+      "category": "Döviz & Ödeme",
+      "title": "Nakit USD Hazırlığı (küçük ve yeni banknotlar)",
+      "detail": "Suriye giriş (100 USD), transit vize (25 USD) ve çıkış (5 USD) ödemeleri için yıpranmamış, katlanmamış 2021+ seri banknotlar bulundurun.",
+      "critical": true
+    },
+    {
+      "id": "chk_cash_jod_sar",
+      "category": "Döviz & Ödeme",
+      "title": "Ürdün Dinarı (JOD) ve Suudi Riyali (SAR) Nakit",
+      "detail": "Ürdün sigortası (54 JOD) ve giriş vergisi (20 JOD) için dinar; ilk yakıt/sigorta/yemek için bir miktar SAR bulundurun.",
+      "critical": false
+    },
+    {
+      "id": "chk_tires",
+      "category": "Araç Uzun Yol Bakımı",
+      "title": "Lastik Diş Derinliği, Basınç & Stepne Kontrolü",
+      "detail": "4.324 km sıcak çöl asfaltı için 4 lastik + stepne, bijon anahtarı, kriko ve hava kompresörünü kontrol edin.",
+      "critical": true
+    },
+    {
+      "id": "chk_brakes",
+      "category": "Araç Uzun Yol Bakımı",
+      "title": "Fren Balatası, Disk ve Hidrolik Kontrolü",
+      "detail": "Yola çıkmadan önce yetkili serviste fren sistemi ve yürüyen aksam kontrolü yaptırın.",
+      "critical": true
+    },
+    {
+      "id": "chk_fluids",
+      "category": "Araç Uzun Yol Bakımı",
+      "title": "Motor Yağı, Antifriz & Yedek Soğutma Suyu",
+      "detail": "Yağ bakımını tamamlayın; bagajda en az 5 litre içme/yedek su, 1 lt uyumlu motor yağı ve cam suyu bulundurun.",
+      "critical": false
+    },
+    {
+      "id": "chk_emergency_kit",
+      "category": "Araç Uzun Yol Bakımı",
+      "title": "İlk Yardım Çantası, Yangın Tüpü & Reflektör",
+      "detail": "Takviye kablosu, çekme halatı, el feneri, powerbank, güneşlik ve yedek silecekleri araca ekleyin.",
+      "critical": false
+    },
+    {
+      "id": "chk_ihram_meds",
+      "category": "Kişisel & Acil",
+      "title": "İhram Seti & Reçeteli İlaç Raporları",
+      "detail": "Düzenli kullanılan ilaçlar için İngilizce doktor raporu ve e-reçete çıktısı alın. Suudi girişinde kontrollü ilaç kurallarına dikkat edin.",
+      "critical": true
+    },
+    {
+      "id": "chk_offline_maps",
+      "category": "Kişisel & Acil",
+      "title": "Çevrimdışı Harita & Bu Uygulamanın Önbelleği",
+      "detail": "Sınır geçişleri öncesi offline harita bölgelerini ve uygulamadaki 'Çevrimdışı Paketi' güncelleyin.",
+      "critical": false
+    }
+  ],
+  "emergencyContacts": [
+    {
+      "id": "em_tr_112",
+      "country": "Türkiye",
+      "title": "Acil Çağrı Merkezi",
+      "number": "112",
+      "note": "Ambulans, Polis, Jandarma, İtfaiye (Ücretsiz)"
+    },
+    {
+      "id": "em_tr_mfa",
+      "country": "Türkiye",
+      "title": "Dışişleri Konsolosluk Çağrı Merkezi",
+      "number": "+90 312 292 29 29",
+      "note": "7/24 Yurt dışındaki vatandaşlar için acil hat"
+    },
+    {
+      "id": "em_jo_amb",
+      "country": "Ürdün",
+      "title": "T.C. Amman Büyükelçiliği",
+      "number": "+962 6 550 16 00",
+      "note": "Acil durum ve pasaport/araç desteği"
+    },
+    {
+      "id": "em_jo_911",
+      "country": "Ürdün",
+      "title": "Ürdün Genel Acil Yardım",
+      "number": "911",
+      "note": "Polis, Sağlık ve Sivil Savunma"
+    },
+    {
+      "id": "em_sa_jeddah",
+      "country": "Suudi Arabistan",
+      "title": "T.C. Cidde Başkonsolosluğu (Mekke & Medine)",
+      "number": "+966 12 660 16 07",
+      "note": "Harem bölgesi konsolosluk ve kayıp pasaport desteği"
+    },
+    {
+      "id": "em_sa_riyadh",
+      "country": "Suudi Arabistan",
+      "title": "T.C. Riyad Büyükelçiliği",
+      "number": "+966 11 482 01 01",
+      "note": "Genel konsolosluk destek hattı"
+    },
+    {
+      "id": "em_sa_911",
+      "country": "Suudi Arabistan",
+      "title": "Suudi Arabistan Birleşik Acil (Mekke Bölgesi)",
+      "number": "911",
+      "note": "Polis, Ambulans, İtfaiye ve Trafik"
+    },
+    {
+      "id": "em_sa_997",
+      "country": "Suudi Arabistan",
+      "title": "Kızılay Ambulans (Tüm Ülke)",
+      "number": "997",
+      "note": "Trafik: 993 | Yol Yardım: 996"
+    }
+  ],
+  "phrasebook": [
+    {
+      "id": "ph_1",
+      "category": "Sınır",
+      "tr": "Pasaportlarımız ve vizelerimiz hazır.",
+      "ar": "جوازات سفرنا وتأشيراتنا جاهزة.",
+      "pronunciation": "Cevazatu seferina ve te'şiratuna cahize.",
+      "en": "Our passports and visas are ready."
+    },
+    {
+      "id": "ph_2",
+      "category": "Sınır",
+      "tr": "Kendi aracımızla Umre'ye gidiyoruz.",
+      "ar": "نحن ذاهبون إلى العمرة بسيارتنا الخاصة.",
+      "pronunciation": "Nahnu zahibune ilel umreti biseyyaretinel hassa.",
+      "en": "We are driving our own car to Umrah."
+    },
+    {
+      "id": "ph_3",
+      "category": "Sınır",
+      "tr": "Araç sigortasını nerede yaptırabiliriz?",
+      "ar": "أين يمكننا عمل تأمين السيارة؟",
+      "pronunciation": "Eyne yumkinuna amelu te'minis seyyare?",
+      "en": "Where can we purchase car insurance?"
+    },
+    {
+      "id": "ph_4",
+      "category": "Yakıt & Yol",
+      "tr": "Depoyu tamamen doldurur musunuz? (91/95)",
+      "ar": "املأ الخزان بالكامل من فضلك.",
+      "pronunciation": "İmleil hizzane bil kamil min fadlik.",
+      "en": "Please fill up the tank completely."
+    },
+    {
+      "id": "ph_5",
+      "category": "Yakıt & Yol",
+      "tr": "Mekke / Medine yoluna nereden çıkılır?",
+      "ar": "من أين الطريق إلى مكة / المدينة؟",
+      "pronunciation": "Min eynet tarik ila Mekke / El-Medine?",
+      "en": "Which way to the Makkah / Madinah road?"
+    },
+    {
+      "id": "ph_6",
+      "category": "Konaklama",
+      "tr": "Güvenli otoparkı olan 4 kişilik oda arıyoruz.",
+      "ar": "نبحث عن غرفة لأربعة أشخاص مع موقف سيارات آمن.",
+      "pronunciation": "Nebhesu an ğurfetin li erbaati eşhas mea mevkıfi seyyaratin amin.",
+      "en": "We are looking for a 4-person room with secure parking."
+    },
+    {
+      "id": "ph_7",
+      "category": "Acil",
+      "tr": "Lütfen yardım edin, aracımız arızalandı.",
+      "ar": "من فضلك ساعدنا، سيارتنا تعطلت.",
+      "pronunciation": "Min fadlik saidna, seyyaretuna teattalet.",
+      "en": "Please help us, our car broke down."
+    },
+    {
+      "id": "ph_8",
+      "category": "Acil",
+      "tr": "En yakın hastane ve eczane nerede?",
+      "ar": "أين أقرب مستشفى وصيدلية؟",
+      "pronunciation": "Eyne akrabu musteşfa ve saydeliye?",
+      "en": "Where is the nearest hospital and pharmacy?"
+    }
+  ]
+}

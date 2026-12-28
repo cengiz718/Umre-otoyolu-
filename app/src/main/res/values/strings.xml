@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Arabanla Umre</string>
+    <string name="cd_hero_banner">Mekke yolunda lüks araç ile çöl yolculuğu</string>
+    <string name="cd_route_banner">Türkiye\'den Suudi Arabistan\'a karayolu güzergah haritası</string>
+    <string name="cd_guide_makkah">Mekke mimarisi gece görünümü</string>
+    <string name="cd_guide_madinah">Medine Mescid-i Nebevi avlusu gece görünümü</string>
+</resources>

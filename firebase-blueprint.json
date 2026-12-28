@@ -1,0 +1,104 @@
+{
+  "entities": {
+    "ForumPost": {
+      "title": "ForumPost",
+      "description": "Experience-sharing post written by travelers about driving to Umrah.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "description": "Firebase Auth UID of the post author." },
+        "authorName": { "type": "string", "description": "Display name shown publicly." },
+        "title": { "type": "string", "description": "Post title (5-100 chars)." },
+        "body": { "type": "string", "description": "Main experience text (10-2000 chars)." },
+        "category": {
+          "type": "string",
+          "enum": ["Sınır Geçişi", "Araç & Yakıt", "Konaklama", "Mekke & Medine", "Genel Tavsiye"],
+          "description": "Topic category."
+        },
+        "travelYear": { "type": "string", "description": "Optional year of journey." },
+        "vehicleType": { "type": "string", "description": "Optional vehicle class used." },
+        "visibility": { "type": "string", "enum": ["PUBLIC"], "description": "Query alignment marker." },
+        "likesCount": { "type": "integer", "description": "Count of likes (>= 0)." },
+        "commentsCount": { "type": "integer", "description": "Count of comments (>= 0)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["authorId", "authorName", "title", "body", "category", "visibility", "likesCount", "commentsCount", "createdAt", "updatedAt"]
+    },
+    "ForumComment": {
+      "title": "ForumComment",
+      "description": "Reply posted under a forum experience post.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string", "description": "Parent post document ID." },
+        "authorId": { "type": "string", "description": "Firebase Auth UID of the commenter." },
+        "authorName": { "type": "string", "description": "Display name shown publicly." },
+        "body": { "type": "string", "description": "Comment text (2-800 chars)." },
+        "visibility": { "type": "string", "enum": ["PUBLIC"], "description": "Query alignment marker." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["postId", "authorId", "authorName", "body", "visibility", "createdAt"]
+    },
+    "LikedPost": {
+      "title": "LikedPost",
+      "description": "Per-user marker for liked forum posts.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string", "description": "Liked forum post ID." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["postId", "createdAt"]
+    },
+    "TravelGroup": {
+      "title": "TravelGroup",
+      "description": "Invite-code protected travel group for mutual Umrah location safety.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Group name (2-60 chars)." },
+        "creatorUid": { "type": "string", "description": "UID of group creator." },
+        "meetingNote": { "type": "string", "description": "Optional meeting point note (<=160 chars)." },
+        "memberUids": { "type": "array", "items": { "type": "string" }, "description": "UIDs of mutually connected members (max 25)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["name", "creatorUid", "memberUids", "createdAt", "updatedAt"]
+    },
+    "GroupMember": {
+      "title": "GroupMember",
+      "description": "Individual member self-shared foreground GPS location inside a travel group.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID matching document ID." },
+        "displayName": { "type": "string", "description": "Member display name (2-60 chars)." },
+        "statusNote": { "type": "string", "description": "Short status note (<=120 chars)." },
+        "sharingEnabled": { "type": "boolean", "description": "Explicit user toggle for sharing coordinates." },
+        "latitude": { "type": "number", "description": "Latitude (-90..90)." },
+        "longitude": { "type": "number", "description": "Longitude (-180..180)." },
+        "accuracyMeters": { "type": "number", "description": "GPS accuracy meters (>=0)." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["uid", "displayName", "sharingEnabled", "latitude", "longitude", "accuracyMeters", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/forumPosts/{postId}": {
+      "schema": { "$ref": "#/entities/ForumPost" },
+      "description": "Community forum experience posts shared by authenticated users."
+    },
+    "/forumPosts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/ForumComment" },
+      "description": "Comments under a forum post."
+    },
+    "/users/{userId}/likedPosts/{postId}": {
+      "schema": { "$ref": "#/entities/LikedPost" },
+      "description": "Private list of posts liked by the authenticated user."
+    },
+    "/travelGroups/{groupId}": {
+      "schema": { "$ref": "#/entities/TravelGroup" },
+      "description": "Invite-code protected travel group documents."
+    },
+    "/travelGroups/{groupId}/members/{memberUid}": {
+      "schema": { "$ref": "#/entities/GroupMember" },
+      "description": "Self-owned member location entries readable only by mutually connected group members."
+    }
+  }
+}
