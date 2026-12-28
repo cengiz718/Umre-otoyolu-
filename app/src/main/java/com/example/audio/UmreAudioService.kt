@@ -22,11 +22,6 @@ import com.example.data.SpiritualAudioCatalog
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
 
 /**
  * Media3 MediaLibraryService providing background playback, lock-screen media controls,
@@ -38,7 +33,6 @@ class UmreAudioService : MediaLibraryService() {
 
     private var mediaLibrarySession: MediaLibrarySession? = null
     private lateinit var player: ExoPlayer
-    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val libraryCallback = object : MediaLibrarySession.Callback {
 
@@ -156,11 +150,6 @@ class UmreAudioService : MediaLibraryService() {
         mediaLibrarySession = MediaLibrarySession.Builder(this, player, libraryCallback)
             .build()
 
-        serviceScope.launch {
-            IlahiTrack.entries.forEach { track ->
-                IlahiWavGenerator.getOrCreateWavFile(this@UmreAudioService, track)
-            }
-        }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? {
@@ -168,7 +157,6 @@ class UmreAudioService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
-        serviceScope.cancel()
         mediaLibrarySession?.run {
             player.release()
             release()
