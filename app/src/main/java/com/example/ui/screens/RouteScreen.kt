@@ -227,7 +227,10 @@ fun RouteScreen(
                     corridorId = selectedCorridorId,
                     stops = stops,
                     totalOneWayKm = totalOneWay,
-                    smoothAnimations = smoothAnimations
+                    smoothAnimations = smoothAnimations,
+                    onNavigateToStop = { stop ->
+                        FormatUtils.openGoogleMaps(context, stop.lat, stop.lng, stop.name)
+                    }
                 )
             }
 
