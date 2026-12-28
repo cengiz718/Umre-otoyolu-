@@ -11,7 +11,7 @@ class OfflineIlahiLibraryTest {
 
     @Test
     fun replacesFilesystemUnsafeCharacters() {
-        assertEquals("dua___", OfflineIlahiLibrary.sanitizeDisplayName("dua:/?*.mp3"))
+        assertEquals("dua____", OfflineIlahiLibrary.sanitizeDisplayName("dua:/?*.mp3"))
     }
 
     @Test
