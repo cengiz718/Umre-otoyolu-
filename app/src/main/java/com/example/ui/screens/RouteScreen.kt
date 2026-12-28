@@ -265,6 +265,39 @@ fun RouteScreen(
                 }
             }
 
+            // Start turn-by-turn navigation to the first waypoint of the selected corridor.
+            if (stops.isNotEmpty()) {
+                item {
+                    OutlinedButton(
+                        onClick = {
+                            val firstStop = stops.first()
+                            FormatUtils.openGoogleMaps(context, firstStop.lat, firstStop.lng, firstStop.name)
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp)
+                            .testTag("start_route_navigation"),
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.5.dp, MetallicGold),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = GoldBright)
+                    ) {
+                        Icon(Icons.Rounded.Navigation, contentDescription = null, modifier = Modifier.size(21.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            "Güzergâh Navigasyonunu Başlat",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Text(
+                        "Navigasyon ilk durağa açılır. Her durakta sonraki etap için ilgili durağın navigasyonunu başlatabilirsiniz.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SlateText,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
+                }
+            }
+
             // Route corridor comparison/info strip
             if (selectedCorridor.isSyriaAvoided) {
                 item {
@@ -759,7 +792,7 @@ private fun RouteStopTimelineCard(
                         ) {
                             Icon(Icons.Rounded.Navigation, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Haritada Aç", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                            Text("Navigasyonu Başlat", style = MaterialTheme.typography.labelLarge, maxLines = 1)
                         }
                     }
                 }
