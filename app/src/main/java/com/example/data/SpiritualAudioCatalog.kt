@@ -155,7 +155,6 @@ object SpiritualAudioCatalog {
             category = "İlahi • Kur'an • Gönül",
             description = "Seçkin ilahiler, ezgiler, Kur'an tilaveti ve yol arkadaşlığı",
             streamUrl = "https://live.raddyo.com/radio/8010/radio.mp3",
-            fallbackUrl = "https://yayin2.canliyayin.org:10910/stream",
             isHls = false
         )
     )

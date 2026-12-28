@@ -15,18 +15,13 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
-import com.example.data.IlahiTrack
+import com.example.audio.OfflineIlahiLibrary
 import com.example.data.LiveRadioStation
 import com.example.data.QuranReciter
 import com.example.data.SpiritualAudioCatalog
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
 
 /**
  * Media3 MediaLibraryService providing background playback, lock-screen media controls,
@@ -38,7 +33,6 @@ class UmreAudioService : MediaLibraryService() {
 
     private var mediaLibrarySession: MediaLibrarySession? = null
     private lateinit var player: ExoPlayer
-    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val libraryCallback = object : MediaLibrarySession.Callback {
 
@@ -87,7 +81,7 @@ class UmreAudioService : MediaLibraryService() {
                     folderItem(
                         SpiritualAudioCatalog.ILAHI_ROOT_ID,
                         "İlahiler (Çevrimdışı)",
-                        "Hicaz, Uşşak & Rast Ney",
+                        "Telefondan eklenen ses kayıtları",
                         artworkUri
                     )
                 )
@@ -110,8 +104,8 @@ class UmreAudioService : MediaLibraryService() {
                 }
 
                 SpiritualAudioCatalog.ILAHI_ROOT_ID -> {
-                    IlahiTrack.entries.map { track ->
-                        buildIlahiMediaItem(this@UmreAudioService, track, artworkUri)
+                    OfflineIlahiLibrary.list(this@UmreAudioService).map { track ->
+                        OfflineIlahiLibrary.toMediaItem(track, artworkUri)
                     }
                 }
 
@@ -156,11 +150,6 @@ class UmreAudioService : MediaLibraryService() {
         mediaLibrarySession = MediaLibrarySession.Builder(this, player, libraryCallback)
             .build()
 
-        serviceScope.launch {
-            IlahiTrack.entries.forEach { track ->
-                IlahiWavGenerator.getOrCreateWavFile(this@UmreAudioService, track)
-            }
-        }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? {
@@ -168,7 +157,6 @@ class UmreAudioService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
-        serviceScope.cancel()
         mediaLibrarySession?.run {
             player.release()
             release()
@@ -263,25 +251,7 @@ class UmreAudioService : MediaLibraryService() {
             return builder.build()
         }
 
-        fun buildIlahiMediaItem(context: Context, track: IlahiTrack, artworkUri: Uri): MediaItem {
-            val wavFile = IlahiWavGenerator.getOrCreateWavFile(context, track)
-            return MediaItem.Builder()
-                .setMediaId("ilahi_${track.name.lowercase()}")
-                .setUri(Uri.fromFile(wavFile))
-                .setMediaMetadata(
-                    MediaMetadata.Builder()
-                        .setTitle(track.title)
-                        .setArtist("Arabanla Umre Ney")
-                        .setAlbumTitle("Çevrimdışı İlahiler")
-                        .setSubtitle(track.subtitle)
-                        .setArtworkUri(artworkUri)
-                        .setIsBrowsable(false)
-                        .setIsPlayable(true)
-                        .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
-                        .build()
-                )
-                .build()
-        }
+
 
         private fun resolveByMediaId(context: Context, mediaId: String, artworkUri: Uri): MediaItem? {
             if (mediaId.startsWith("quran_")) {
@@ -294,10 +264,6 @@ class UmreAudioService : MediaLibraryService() {
             if (mediaId.startsWith("radio_")) {
                 val station = SpiritualAudioCatalog.findRadio(mediaId) ?: return null
                 return buildRadioMediaItem(station, artworkUri)
-            }
-            if (mediaId.startsWith("ilahi_")) {
-                val track = SpiritualAudioCatalog.findIlahi(mediaId) ?: return null
-                return buildIlahiMediaItem(context, track, artworkUri)
             }
             return null
         }

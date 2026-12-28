@@ -58,7 +58,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -97,7 +96,6 @@ fun RouteScreen(
     smoothAnimations: Boolean = true,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
     val voice = rememberVoiceGuideController()
     val corridors = remember(seedData?.routeStops) {
         AlternateRoutesRepository.buildCorridors(seedData?.routeStops.orEmpty())
@@ -133,6 +131,7 @@ fun RouteScreen(
 
     var expandedStopId by remember(selectedCorridorId) { mutableStateOf<String?>(stops.firstOrNull()?.id) }
     var showMapMode by remember { mutableStateOf(false) }
+    var showInAppNavigation by remember { mutableStateOf(false) }
     var originMenuExpanded by remember { mutableStateOf(false) }
 
     val routePlaylist = remember(selectedCorridor) {
@@ -214,21 +213,17 @@ fun RouteScreen(
                 }
             }
 
-            // Turkey -> Saudi Arabia Documentary Route Player + İlâhi Music
-            item {
-                CinematicJourney3DCard(
-                    onCorridorShortcut = { isAmber ->
-                        selectedCorridorId = if (isAmber) {
-                            AlternateRoutesRepository.ID_SYRIA_JORDAN
-                        } else {
-                            AlternateRoutesRepository.ID_IRAQ_ARAR
-                        }
-                    },
-                    corridorId = selectedCorridorId,
-                    stops = stops,
-                    totalOneWayKm = totalOneWay,
-                    smoothAnimations = smoothAnimations
-                )
+            // Direct navigation panel replaces the former route video.
+            if (stops.isNotEmpty()) {
+                item {
+                    RouteDirectNavigationCard(
+                        corridorTitle = selectedCorridor.shortTitle,
+                        firstStop = stops.first(),
+                        stopCount = stops.size,
+                        totalKm = totalOneWay,
+                        onStartNavigation = { showInAppNavigation = true }
+                    )
+                }
             }
 
             // Selected Corridor Summary Strip
@@ -264,6 +259,8 @@ fun RouteScreen(
                     )
                 }
             }
+
+
 
             // Route corridor comparison/info strip
             if (selectedCorridor.isSyriaAvoided) {
@@ -446,9 +443,7 @@ fun RouteScreen(
                     onToggle = {
                         expandedStopId = if (isExpanded) null else stop.id
                     },
-                    onOpenMaps = {
-                        FormatUtils.openGoogleMaps(context, stop.lat, stop.lng, stop.name)
-                    }
+                    onStartNavigation = { showInAppNavigation = true }
                 )
             }
         }
@@ -457,6 +452,13 @@ fun RouteScreen(
             controller = voice,
             modifier = Modifier.align(Alignment.BottomCenter)
         )
+
+        if (showInAppNavigation) {
+            InAppRouteNavigationScreen(
+                stops = stops,
+                onClose = { showInAppNavigation = false }
+            )
+        }
     }
 }
 
@@ -604,7 +606,7 @@ private fun RouteStopTimelineCard(
     isExpanded: Boolean,
     voice: VoiceGuideController,
     onToggle: () -> Unit,
-    onOpenMaps: () -> Unit
+    onStartNavigation: () -> Unit
 ) {
     val isPlaying = voice.isSpeaking && voice.activeId == stop.id
     Row(
@@ -748,22 +750,100 @@ private fun RouteStopTimelineCard(
                             testTag = "voice_route_stop_${stop.order}"
                         )
                         OutlinedButton(
-                            onClick = onOpenMaps,
+                            onClick = onStartNavigation,
                             modifier = Modifier
                                 .weight(1f)
                                 .height(48.dp)
-                                .testTag("open_maps_${stop.order}"),
+                                .testTag("start_in_app_navigation_${stop.order}"),
                             shape = RoundedCornerShape(12.dp),
                             border = BorderStroke(1.dp, MetallicGold),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = GoldBright)
                         ) {
                             Icon(Icons.Rounded.Navigation, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Haritada Aç", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                            Text("Navigasyonu Başlat", style = MaterialTheme.typography.labelLarge, maxLines = 1)
                         }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun RouteDirectNavigationCard(
+    corridorTitle: String,
+    firstStop: RouteStop,
+    stopCount: Int,
+    totalKm: Int,
+    onStartNavigation: () -> Unit
+) {
+    MetallicCard(
+        modifier = Modifier.fillMaxWidth(),
+        borderColor = MetallicGold.copy(alpha = 0.55f),
+        contentPadding = PaddingValues(16.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Surface(
+                shape = CircleShape,
+                color = MetallicGold.copy(alpha = 0.16f),
+                border = BorderStroke(1.dp, MetallicGold.copy(alpha = 0.6f))
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Navigation,
+                    contentDescription = null,
+                    tint = GoldBright,
+                    modifier = Modifier.padding(12.dp).size(28.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "CANLI GÜZERGÂH NAVİGASYONU",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = GoldBright,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = corridorTitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = IvoryText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "$stopCount durak • ${FormatUtils.formatKm(totalKm)} • İlk hedef: ${firstStop.name}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SlateText,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(14.dp))
+        OutlinedButton(
+            onClick = onStartNavigation,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp)
+                .testTag("start_route_navigation"),
+            shape = RoundedCornerShape(14.dp),
+            border = BorderStroke(1.5.dp, MetallicGold),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = GoldBright)
+        ) {
+            Icon(Icons.Rounded.Navigation, contentDescription = null, modifier = Modifier.size(21.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                "Güzergâh Navigasyonunu Başlat",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        Text(
+            text = "Harita ve adım adım yol tarifi uygulamanın içinde açılır; başka navigasyon uygulamasına geçilmez.",
+            style = MaterialTheme.typography.bodySmall,
+            color = SlateText,
+            modifier = Modifier.padding(top = 8.dp, start = 4.dp, end = 4.dp)
+        )
     }
 }

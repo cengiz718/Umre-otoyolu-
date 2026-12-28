@@ -62,6 +62,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -111,6 +112,16 @@ fun HomeScreen(
     aeropackEnabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
+    val isWideCarDisplay = LocalConfiguration.current.screenWidthDp >= 720
+    if (isWideCarDisplay) {
+        CarDisplayHomeScreen(
+            onNavigateTab = onNavigateTab,
+            onOpenSecondary = onOpenSecondary,
+            modifier = modifier
+        )
+        return
+    }
+
     var showDatePicker by remember { mutableStateOf(false) }
     val daysRemaining = if (departureDateMs > 0L) {
         ((departureDateMs - System.currentTimeMillis()) / (1000L * 60 * 60 * 24)).toInt()
@@ -657,6 +668,129 @@ fun HomeScreen(
             }
         ) {
             DatePicker(state = datePickerState)
+        }
+    }
+}
+
+@Composable
+private fun CarDisplayHomeScreen(
+    onNavigateTab: (AppTab) -> Unit,
+    onOpenSecondary: (SecondaryScreen) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(ObsidianBlack)
+            .padding(horizontal = 24.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Text(
+            text = "UMRE OTOYOLU",
+            style = MaterialTheme.typography.headlineMedium,
+            color = GoldBright,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            text = "Araç ekranı • Büyük ve sade kontroller",
+            style = MaterialTheme.typography.titleMedium,
+            color = IvoryText
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            CarDisplayAction(
+                title = "Güzergâh",
+                subtitle = "Navigasyonu aç",
+                icon = Icons.Rounded.Map,
+                modifier = Modifier.weight(1f),
+                onClick = { onNavigateTab(AppTab.ROUTE) }
+            )
+            CarDisplayAction(
+                title = "Kur'an & Radyo",
+                subtitle = "Sesli içerikler",
+                icon = Icons.Rounded.Headphones,
+                modifier = Modifier.weight(1f),
+                onClick = { onOpenSecondary(SecondaryScreen.SpiritualAudio) }
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            CarDisplayAction(
+                title = "Kutsal Yerler",
+                subtitle = "Mekke • Medine",
+                icon = Icons.Rounded.Mosque,
+                modifier = Modifier.weight(1f),
+                onClick = { onOpenSecondary(SecondaryScreen.SacredPlaces) }
+            )
+            CarDisplayAction(
+                title = "Yolcu Araçları",
+                subtitle = "Çeviri ve hizmetler",
+                icon = Icons.Rounded.Explore,
+                modifier = Modifier.weight(1f),
+                onClick = { onOpenSecondary(SecondaryScreen.PlaceSearch("all")) }
+            )
+        }
+        Surface(
+            color = MidnightNavy,
+            shape = RoundedCornerShape(16.dp),
+            border = BorderStroke(1.dp, MetallicGold.copy(alpha = 0.35f))
+        ) {
+            Text(
+                text = "Güvenli sürüş için işlemleri araç durduğunda yapın. Android Auto ekranındaki medya kontrolleri araç sistemi tarafından ayrıca sunulur.",
+                modifier = Modifier.padding(16.dp),
+                color = SlateText,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+    }
+}
+
+@Composable
+private fun CarDisplayAction(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.height(132.dp),
+        shape = RoundedCornerShape(20.dp),
+        color = MidnightNavy,
+        border = BorderStroke(1.dp, MetallicGold.copy(alpha = 0.5f)),
+        shadowElevation = 3.dp
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = GoldBright,
+                modifier = Modifier.size(38.dp)
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = title,
+                    color = IvoryText,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = subtitle,
+                    color = SlateText,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
         }
     }
 }

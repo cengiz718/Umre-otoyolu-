@@ -101,10 +101,10 @@ import androidx.media3.session.SessionToken
 import com.example.audio.CarAudioOutputType
 import com.example.audio.CarConnectionMonitor
 import com.example.audio.CarConnectionState
-import com.example.audio.IlahiWavGenerator
+import com.example.audio.OfflineIlahiLibrary
 import com.example.audio.OfflineAudioDownloader
 import com.example.audio.UmreAudioService
-import com.example.data.IlahiTrack
+import com.example.audio.OfflineIlahiTrack
 import com.example.data.JourneyDuaAudio
 import com.example.data.LiveRadioStation
 import com.example.data.QuranReciter
@@ -168,6 +168,8 @@ fun SpiritualAudioScreen(
     var downloadingSurahNumber by remember { mutableStateOf<Int?>(null) }
     var downloadProgress by remember { mutableStateOf(0f) }
     var downloadFeedback by remember { mutableStateOf<String?>(null) }
+    var offlineIlahis by remember { mutableStateOf(OfflineIlahiLibrary.list(context)) }
+    var ilahiFeedback by remember { mutableStateOf<String?>(null) }
     var radioFallbackTriedIds by remember { mutableStateOf(emptySet<String>()) }
 
     // Media3 MediaController bound to UmreAudioService (works seamlessly with Android Auto & lock screen)
@@ -274,36 +276,20 @@ fun SpiritualAudioScreen(
     val localAudioPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
-        val c = controller ?: return@rememberLauncherForActivityResult
-        if (uri != null) {
-            try {
-                context.contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
-            } catch (_: Exception) {
+        if (uri != null) scope.launch {
+            val result = withContext(Dispatchers.IO) { OfflineIlahiLibrary.importFromUri(context, uri) }
+            result.onSuccess { track ->
+                offlineIlahis = OfflineIlahiLibrary.list(context)
+                ilahiFeedback = "${track.title} telefona çevrimdışı kaydedildi."
+                controller?.let { player ->
+                    if (voice.isSpeaking) voice.stop()
+                    player.setMediaItem(OfflineIlahiLibrary.toMediaItem(track, UmreAudioService.appArtworkUri(context)))
+                    player.prepare()
+                    player.play()
+                }
+            }.onFailure { error ->
+                ilahiFeedback = "Dosya eklenemedi: ${error.localizedMessage ?: "Ses dosyasını kontrol edin."}"
             }
-            val displayName = resolveDocumentName(context, uri) ?: "Cihaz İlahisi"
-            val item = MediaItem.Builder()
-                .setMediaId("local_${uri.hashCode()}")
-                .setUri(uri)
-                .setMediaMetadata(
-                    MediaMetadata.Builder()
-                        .setTitle(displayName)
-                        .setArtist("Cihazdan Seçilen Dosya")
-                        .setAlbumTitle("Özel İlahi & Tilavet")
-                        .setArtworkUri(UmreAudioService.appArtworkUri(context))
-                        .setIsBrowsable(false)
-                        .setIsPlayable(true)
-                        .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
-                        .build()
-                )
-                .build()
-            if (voice.isSpeaking) voice.stop()
-            playbackError = null
-            c.setMediaItem(item)
-            c.prepare()
-            c.play()
         }
     }
 
@@ -365,24 +351,20 @@ fun SpiritualAudioScreen(
         downloadFeedback = "${surah.turkishName} Suresi çevrimdışı kayıttan silindi."
     }
 
-    fun playIlahi(track: IlahiTrack) {
-        val c = controller ?: return
+    fun playOfflineIlahi(track: OfflineIlahiTrack) {
+        val player = controller ?: return
         if (voice.isSpeaking) voice.stop()
         playbackError = null
-        isPreparingOffline = true
-        scope.launch {
-            val artwork = UmreAudioService.appArtworkUri(context)
-            val items = withContext(Dispatchers.IO) {
-                IlahiTrack.entries.map { t ->
-                    UmreAudioService.buildIlahiMediaItem(context, t, artwork)
-                }
-            }
-            val startIndex = IlahiTrack.entries.indexOf(track).coerceAtLeast(0)
-            isPreparingOffline = false
-            c.setMediaItems(items, startIndex, 0L)
-            c.prepare()
-            c.play()
-        }
+        player.setMediaItem(OfflineIlahiLibrary.toMediaItem(track, UmreAudioService.appArtworkUri(context)))
+        player.prepare()
+        player.play()
+    }
+
+    fun deleteOfflineIlahi(track: OfflineIlahiTrack) {
+        OfflineIlahiLibrary.delete(context, track.id)
+        offlineIlahis = OfflineIlahiLibrary.list(context)
+        ilahiFeedback = "${track.title} çevrimdışı listeden silindi."
+        if (currentMediaId == track.mediaId) controller?.stop()
     }
 
     Column(
@@ -718,14 +700,8 @@ fun SpiritualAudioScreen(
 
                     2 -> {
                         item {
-                            OfflineAudioSummaryBanner(
-                                downloadedSurahCount = downloadedSurahs.size,
-                                totalSizeMb = offlineSizeMb
-                            )
-                        }
-                        item {
                             GoldPrimaryButton(
-                                text = "Cihazdan MP3 İlahi / Tilavet Ekle",
+                                text = "Telefondan İlahi / MP3 Ekle",
                                 icon = Icons.Rounded.AudioFile,
                                 onClick = { localAudioPicker.launch(arrayOf("audio/*")) },
                                 modifier = Modifier.fillMaxWidth(),
@@ -733,53 +709,45 @@ fun SpiritualAudioScreen(
                             )
                         }
                         item {
-                            GoldPrimaryButton(
-                                text = if (isPreparingOffline) "İlahiler Hazırlanıyor..." else "Tüm Çevrimdışı İlahileri İndir / Hazırla",
-                                icon = Icons.Rounded.DownloadDone,
-                                enabled = !isPreparingOffline,
-                                onClick = {
-                                    isPreparingOffline = true
-                                    downloadFeedback = null
-                                    scope.launch {
-                                        withContext(Dispatchers.IO) {
-                                            IlahiTrack.entries.forEach { t ->
-                                                IlahiWavGenerator.getOrCreateWavFile(context, t)
-                                            }
-                                        }
-                                        isPreparingOffline = false
-                                        downloadFeedback = "3 makam ilahi (Hicaz, Uşşak, Rast) çevrimdışı ve Android Auto için hazır."
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                testTag = "spiritual_prepare_all_ilahi"
-                            )
-                        }
-                        downloadFeedback?.let { msg ->
-                            item {
-                                Text(text = msg, style = MaterialTheme.typography.labelSmall, color = EmeraldSuccess)
-                            }
-                        }
-                        item {
                             Text(
-                                text = "Dahili makam ilahileri cihaz içinde çevrimdışı saklanır. Kur'an sekmesinden seçtiğiniz sureleri de indirip internetin çekmediği çöl ve sınır yollarında dinleyebilirsiniz.",
+                                text = "Eklediğiniz ses dosyaları uygulamanın özel alanına kopyalanır ve internet olmadan çalınır. Telefon hoparlörü, Bluetooth kulaklık ve araç ses sisteminden dinleyebilirsiniz.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = SlateText
                             )
                         }
-                        items(IlahiTrack.entries, key = { it.name }) { track ->
-                            val isActive = currentMediaId == "ilahi_${track.name.lowercase()}"
-                            IlahiTrackCard(
-                                track = track,
-                                isActive = isActive,
-                                isPlaying = isActive && isPlaying,
-                                onClick = {
-                                    if (isActive) {
-                                        controller?.let { if (it.isPlaying) it.pause() else it.play() }
-                                    } else {
-                                        playIlahi(track)
+                        if (!ilahiFeedback.isNullOrBlank()) {
+                            item { Text(ilahiFeedback!!, color = EmeraldSuccess, style = MaterialTheme.typography.labelSmall) }
+                        }
+                        if (offlineIlahis.isEmpty()) {
+                            item {
+                                MetallicCard {
+                                    Text("Henüz çevrimdışı ilahi eklenmedi. Telefondan MP3 veya desteklenen bir ses dosyası seçin.", color = IvoryText)
+                                }
+                            }
+                        }
+                        items(offlineIlahis, key = { it.id }) { track ->
+                            val active = currentMediaId == track.mediaId
+                            MetallicCard(borderColor = if (active) MetallicGold else NavyOutline) {
+                                Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    IconButton(onClick = {
+                                        if (active) controller?.let { if (it.isPlaying) it.pause() else it.play() }
+                                        else playOfflineIlahi(track)
+                                    }) {
+                                        Icon(
+                                            if (active && isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                            contentDescription = "İlahiyi çal",
+                                            tint = GoldBright
+                                        )
+                                    }
+                                    Column(Modifier.weight(1f)) {
+                                        Text(track.title, color = IvoryText, fontWeight = FontWeight.SemiBold)
+                                        Text("Çevrimdışı • ${track.sizeLabel}", color = SlateText, style = MaterialTheme.typography.labelSmall)
+                                    }
+                                    IconButton(onClick = { deleteOfflineIlahi(track) }) {
+                                        Icon(Icons.Rounded.DeleteOutline, contentDescription = "İlahiyi sil", tint = Color(0xFFFFA5A5))
                                     }
                                 }
-                            )
+                            }
                         }
                     }
 
@@ -821,7 +789,7 @@ fun SpiritualAudioScreen(
                     if (voice.isSpeaking) voice.stop()
                     controller?.let {
                         if (it.currentMediaItem == null) {
-                            playIlahi(IlahiTrack.HICAZ)
+                            offlineIlahis.firstOrNull()?.let(::playOfflineIlahi)
                         } else if (it.isPlaying) {
                             it.pause()
                         } else {
@@ -1085,59 +1053,6 @@ private fun QuranSurahCard(
                         .clip(RoundedCornerShape(2.dp))
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun IlahiTrackCard(
-    track: IlahiTrack,
-    isActive: Boolean,
-    isPlaying: Boolean,
-    onClick: () -> Unit
-) {
-    MetallicCard(
-        borderColor = if (isActive) GoldBright else NavyOutline,
-        onClick = onClick,
-        contentPadding = PaddingValues(14.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(if (isActive) MetallicGold else GoldTintBg),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.MusicNote,
-                    contentDescription = null,
-                    tint = if (isActive) ObsidianBlack else GoldBright
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = track.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = if (isActive) GoldBright else IvoryText,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "${track.subtitle} • Çevrimdışı",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = SlateText
-                )
-            }
-            Icon(
-                imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                contentDescription = if (isPlaying) "Duraklat" else "Çal",
-                tint = if (isActive) GoldBright else SlateText,
-                modifier = Modifier.size(28.dp)
-            )
         }
     }
 }

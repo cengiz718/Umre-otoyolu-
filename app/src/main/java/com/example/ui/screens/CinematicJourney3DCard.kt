@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.AudioFile
 import androidx.compose.material.icons.rounded.CloseFullscreen
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Navigation
 import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -175,6 +176,7 @@ fun CinematicJourney3DCard(
     stops: List<RouteStop> = emptyList(),
     totalOneWayKm: Int = 2162,
     smoothAnimations: Boolean = true,
+    onNavigateToStop: ((RouteStop) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -343,6 +345,42 @@ fun CinematicJourney3DCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+        }
+
+        val activeRouteStop = stops.getOrNull(safeIndex)
+        if (activeRouteStop != null && onNavigateToStop != null) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable { onNavigateToStop(activeRouteStop) }
+                    .testTag("journey_video_navigate_current_stop"),
+                shape = RoundedCornerShape(12.dp),
+                color = MetallicGold
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Navigation,
+                        contentDescription = null,
+                        tint = ObsidianBlack,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "${activeRouteStop.order}. ${activeRouteStop.name} Durağına Navigasyonu Başlat",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = ObsidianBlack,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
 
