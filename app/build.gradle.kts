@@ -118,6 +118,7 @@ dependencies {
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
   implementation(libs.androidx.media3.exoplayer)
+  implementation(libs.androidx.media3.exoplayer.hls)
   implementation(libs.androidx.media3.session)
   implementation(libs.androidx.media3.common)
   // implementation(libs.logging.interceptor)

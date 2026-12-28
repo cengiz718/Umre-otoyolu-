@@ -88,6 +88,7 @@ import com.example.ui.screens.ParkingLocationScreen
 import com.example.ui.screens.PlaceSearchScreen
 import com.example.ui.screens.QuranReaderScreen
 import com.example.ui.screens.RouteScreen
+import com.example.ui.screens.SacredPlacesScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SpiritualAudioScreen
 import com.example.ui.screens.WalletScreen
@@ -152,6 +153,11 @@ private fun ArabanlaUmreApp(
     val quranFontSize by mainViewModel.quranFontSize.collectAsStateWithLifecycle()
     val quranBookmarkSurah by mainViewModel.quranBookmarkSurah.collectAsStateWithLifecycle()
     val quranCompletedSurahs by mainViewModel.quranCompletedSurahs.collectAsStateWithLifecycle()
+    val quranMushafStyle by mainViewModel.quranMushafStyle.collectAsStateWithLifecycle()
+    val quranFontFamily by mainViewModel.quranFontFamily.collectAsStateWithLifecycle()
+    val quranColoredTajwid by mainViewModel.quranColoredTajwid.collectAsStateWithLifecycle()
+    val apkDownloadUrl by mainViewModel.apkDownloadUrl.collectAsStateWithLifecycle()
+    val updateCheckUrl by mainViewModel.updateCheckUrl.collectAsStateWithLifecycle()
     val parkingSpot by mainViewModel.parkingSpot.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -264,6 +270,8 @@ private fun ArabanlaUmreApp(
                                 SpiritualAudioScreen(
                                     isDeviceOnline = offlineStatus.isDeviceOnline,
                                     onBack = { mainViewModel.closeSecondary() },
+                                    defaultReciterId = quranReciterId,
+                                    onSelectReciter = { mainViewModel.setQuranReciterId(it) },
                                     quranBookmarkSurah = quranBookmarkSurah,
                                     quranCompletedSurahs = quranCompletedSurahs,
                                     onOpenReader = { surahNum ->
@@ -281,6 +289,10 @@ private fun ArabanlaUmreApp(
                                     quranCompletedCount = quranCompletedSurahs.size,
                                     offlineStatus = offlineStatus,
                                     isSyncingCache = isSyncingCache,
+                                    apkDownloadUrl = apkDownloadUrl,
+                                    updateCheckUrl = updateCheckUrl,
+                                    onSaveApkDownloadUrl = { mainViewModel.setApkDownloadUrl(it) },
+                                    onSaveUpdateCheckUrl = { mainViewModel.setUpdateCheckUrl(it) },
                                     onSelectTheme = { mainViewModel.setAppThemeMode(it) },
                                     onToggleAeropack = { mainViewModel.setAeropackEnabled(it) },
                                     onToggleSmoothAnimations = { mainViewModel.setSmoothAnimations(it) },
@@ -304,6 +316,13 @@ private fun ArabanlaUmreApp(
                                     fontSizeSp = quranFontSize,
                                     isBookmarked = quranBookmarkSurah == surahNum,
                                     isCompleted = quranCompletedSurahs.contains(surahNum.toString()),
+                                    mushafStyleId = quranMushafStyle,
+                                    fontFamilyId = quranFontFamily,
+                                    coloredTajwid = quranColoredTajwid,
+                                    onSelectReciter = { mainViewModel.setQuranReciterId(it) },
+                                    onSelectMushafStyle = { mainViewModel.setQuranMushafStyle(it) },
+                                    onSelectFontFamily = { mainViewModel.setQuranFontFamily(it) },
+                                    onToggleColoredTajwid = { mainViewModel.setQuranColoredTajwid(it) },
                                     onFontSizeChange = { mainViewModel.setQuranFontSize(it) },
                                     onBookmarkClick = { mainViewModel.setQuranBookmarkSurah(surahNum) },
                                     onToggleCompleted = { mainViewModel.toggleQuranSurahCompleted(surahNum) },
@@ -332,6 +351,11 @@ private fun ArabanlaUmreApp(
                             SecondaryScreen.GroupSafety -> {
                                 GroupSafetyScreen(
                                     isDeviceOnline = offlineStatus.isDeviceOnline,
+                                    onBack = { mainViewModel.closeSecondary() }
+                                )
+                            }
+                            SecondaryScreen.SacredPlaces -> {
+                                SacredPlacesScreen(
                                     onBack = { mainViewModel.closeSecondary() }
                                 )
                             }

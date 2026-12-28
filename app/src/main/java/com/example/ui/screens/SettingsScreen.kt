@@ -24,17 +24,24 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
@@ -56,11 +63,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.audio.IlahiWavGenerator
+import com.example.data.AppDistributionManager
 import com.example.data.FormatUtils
 import com.example.data.IlahiTrack
+import com.example.data.LocalStorageManager
 import com.example.data.OfflineCacheStatus
 import com.example.data.QuranReciter
 import com.example.data.SpiritualAudioCatalog
+import com.example.data.UpdateCheckResult
 import com.example.ui.components.GoldAccentCard
 import com.example.ui.components.GoldPrimaryButton
 import com.example.ui.components.MetallicCard
@@ -89,6 +99,10 @@ fun SettingsScreen(
     quranCompletedCount: Int,
     offlineStatus: OfflineCacheStatus,
     isSyncingCache: Boolean,
+    apkDownloadUrl: String = LocalStorageManager.DEFAULT_APK_DOWNLOAD_URL,
+    updateCheckUrl: String = "",
+    onSaveApkDownloadUrl: (String) -> Unit = {},
+    onSaveUpdateCheckUrl: (String) -> Unit = {},
     onSelectTheme: (String) -> Unit,
     onToggleAeropack: (Boolean) -> Unit,
     onToggleSmoothAnimations: (Boolean) -> Unit,
@@ -110,6 +124,11 @@ fun SettingsScreen(
     var showResetDialog by remember { mutableStateOf(false) }
     var isCachingIlahi by remember { mutableStateOf(false) }
     var ilahiCacheStatus by remember { mutableStateOf<String?>(null) }
+    var apkLinkInput by remember(apkDownloadUrl) { mutableStateOf(apkDownloadUrl) }
+    var updateUrlInput by remember(updateCheckUrl) { mutableStateOf(updateCheckUrl) }
+    var linkFeedback by remember { mutableStateOf<String?>(null) }
+    var isCheckingUpdate by remember { mutableStateOf(false) }
+    var updateResult by remember { mutableStateOf<UpdateCheckResult?>(null) }
 
     Column(
         modifier = modifier
@@ -430,9 +449,188 @@ fun SettingsScreen(
                 }
             }
 
+            // App Share, APK Download Link & In-Place Update
+            item {
+                MetallicCard(borderColor = MetallicGold.copy(alpha = 0.55f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.SystemUpdate, contentDescription = null, tint = GoldBright)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        SectionHeader(title = "Paylaşım, APK & Güncelleme")
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "Yüklü Sürüm: ${AppDistributionManager.currentVersionLabel()} • Aynı paket kimliği ve imza ile yeni APK kurulduğunda eski sürüm silinmeden üzerine yüklenir ve tüm verileriniz korunur.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SlateText
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        GoldPrimaryButton(
+                            text = "Programı Paylaş",
+                            icon = Icons.Rounded.Share,
+                            onClick = { AppDistributionManager.shareApp(context, apkLinkInput) },
+                            modifier = Modifier.weight(1f),
+                            testTag = "settings_share_app"
+                        )
+                        OutlinedButton(
+                            onClick = {
+                                val ok = AppDistributionManager.copyDownloadLink(context, apkLinkInput)
+                                linkFeedback = if (ok) "APK indirme linki panoya kopyalandı." else "Kopyalanamadı."
+                            },
+                            modifier = Modifier.height(50.dp).testTag("settings_copy_apk_link"),
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, MetallicGold.copy(alpha = 0.7f))
+                        ) {
+                            Icon(Icons.Rounded.ContentCopy, contentDescription = "Linki kopyala", tint = GoldBright, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Kopyala", color = GoldBright, maxLines = 1)
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = apkLinkInput,
+                        onValueChange = { apkLinkInput = it },
+                        label = { Text("APK İndirme & Paylaşım Linki") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("settings_apk_url_input"),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = MetallicGold,
+                            unfocusedBorderColor = NavyOutline,
+                            focusedLabelColor = GoldBright,
+                            unfocusedLabelColor = SlateText,
+                            focusedTextColor = IvoryText,
+                            unfocusedTextColor = IvoryText
+                        )
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                onSaveApkDownloadUrl(apkLinkInput)
+                                linkFeedback = "APK linki kaydedildi."
+                            },
+                            modifier = Modifier.weight(1f).height(48.dp).testTag("settings_save_apk_url"),
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, MetallicGold.copy(alpha = 0.6f))
+                        ) {
+                            Text("Linki Kaydet", color = GoldBright, maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                val opened = AppDistributionManager.openDownloadLink(context, apkLinkInput)
+                                linkFeedback = if (opened) "İndirme bağlantısı tarayıcıda açılıyor..." else "Bağlantı açılamadı."
+                            },
+                            modifier = Modifier.weight(1f).height(48.dp).testTag("settings_open_apk_url"),
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, EmeraldSuccess.copy(alpha = 0.7f))
+                        ) {
+                            Icon(Icons.Rounded.Download, contentDescription = null, tint = EmeraldSuccess, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("APK İndir", color = EmeraldSuccess, maxLines = 1)
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+                    HorizontalDivider(color = NavyOutline.copy(alpha = 0.5f))
+                    Spacer(modifier = Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = updateUrlInput,
+                        onValueChange = { updateUrlInput = it },
+                        label = { Text("Otomatik Güncelleme JSON Linki (İsteğe Bağlı)") },
+                        placeholder = { Text("https://.../version.json") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("settings_update_json_input"),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = MetallicGold,
+                            unfocusedBorderColor = NavyOutline,
+                            focusedLabelColor = GoldBright,
+                            unfocusedLabelColor = SlateText,
+                            focusedTextColor = IvoryText,
+                            unfocusedTextColor = IvoryText
+                        )
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    GoldPrimaryButton(
+                        text = if (isCheckingUpdate) "Güncelleme Kontrol Ediliyor..." else "Güncelleme Kontrol Et",
+                        icon = Icons.Rounded.SystemUpdate,
+                        enabled = !isCheckingUpdate,
+                        onClick = {
+                            onSaveUpdateCheckUrl(updateUrlInput)
+                            isCheckingUpdate = true
+                            updateResult = null
+                            scope.launch {
+                                updateResult = AppDistributionManager.checkForUpdate(updateUrlInput)
+                                isCheckingUpdate = false
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        testTag = "settings_check_update"
+                    )
+
+                    linkFeedback?.let {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(it, style = MaterialTheme.typography.labelSmall, color = EmeraldSuccess)
+                    }
+
+                    when (val res = updateResult) {
+                        is UpdateCheckResult.UpdateAvailable -> {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = MidnightNavy,
+                                border = BorderStroke(1.dp, EmeraldSuccess)
+                            ) {
+                                Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
+                                    Text(
+                                        text = "Yeni sürüm hazır: v${res.info.versionName} (Yapı ${res.info.versionCode})",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = EmeraldSuccess,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = res.info.releaseNotes,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = IvoryText
+                                    )
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    TextButton(onClick = { AppDistributionManager.openDownloadLink(context, res.info.apkUrl) }) {
+                                        Text("Silinmeden Üzerine Kur (APK İndir)", color = GoldBright, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        }
+                        is UpdateCheckResult.UpToDate -> {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "Uygulamanız güncel: v${res.currentVersionName} (Yapı ${res.currentVersionCode})",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = EmeraldSuccess
+                            )
+                        }
+                        is UpdateCheckResult.Error -> {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = res.message,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = GoldBright
+                            )
+                        }
+                        null -> Unit
+                    }
+                }
+            }
+
             item {
                 Text(
-                    text = "Arabanla Umre v1.0 • Android Auto & Çevrimdışı Hazır",
+                    text = "Arabanla Umre ${AppDistributionManager.currentVersionLabel()} • Android Auto & Çevrimdışı Hazır",
                     style = MaterialTheme.typography.labelSmall,
                     color = SlateText,
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)

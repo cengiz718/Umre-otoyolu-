@@ -230,6 +230,51 @@ class LocalStorageManager(private val context: Context) {
         }
     }
 
+    val quranMushafStyleFlow: Flow<String> = context.umreDataStore.data.map { prefs ->
+        prefs[Keys.QURAN_MUSHAF_STYLE] ?: "diyanet"
+    }
+
+    val quranFontFamilyFlow: Flow<String> = context.umreDataStore.data.map { prefs ->
+        prefs[Keys.QURAN_FONT_FAMILY] ?: "amiri"
+    }
+
+    val quranColoredTajwidFlow: Flow<Boolean> = context.umreDataStore.data.map { prefs ->
+        prefs[Keys.QURAN_COLORED_TAJWID] ?: true
+    }
+
+    val apkDownloadUrlFlow: Flow<String> = context.umreDataStore.data.map { prefs ->
+        prefs[Keys.APK_DOWNLOAD_URL] ?: DEFAULT_APK_DOWNLOAD_URL
+    }
+
+    val updateCheckUrlFlow: Flow<String> = context.umreDataStore.data.map { prefs ->
+        prefs[Keys.UPDATE_CHECK_URL] ?: ""
+    }
+
+    suspend fun setQuranMushafStyle(style: String) {
+        context.umreDataStore.edit { it[Keys.QURAN_MUSHAF_STYLE] = style }
+    }
+
+    suspend fun setQuranFontFamily(family: String) {
+        context.umreDataStore.edit { it[Keys.QURAN_FONT_FAMILY] = family }
+    }
+
+    suspend fun setQuranColoredTajwid(enabled: Boolean) {
+        context.umreDataStore.edit { it[Keys.QURAN_COLORED_TAJWID] = enabled }
+    }
+
+    suspend fun setApkDownloadUrl(url: String) {
+        context.umreDataStore.edit { it[Keys.APK_DOWNLOAD_URL] = url.trim().ifBlank { DEFAULT_APK_DOWNLOAD_URL } }
+    }
+
+    suspend fun setUpdateCheckUrl(url: String) {
+        context.umreDataStore.edit { it[Keys.UPDATE_CHECK_URL] = url.trim() }
+    }
+
+    companion object {
+        const val DEFAULT_APK_DOWNLOAD_URL =
+            "https://ais-pre-hwixzkueavuyaeyeftaa67-13286586836.europe-west2.run.app"
+    }
+
     val parkingSpotFlow: Flow<ParkingSpotRecord?> = context.umreDataStore.data.map { prefs ->
         val raw = prefs[Keys.PARKING_SPOT_JSON] ?: return@map null
         ParkingSpotRecord.fromJson(raw)

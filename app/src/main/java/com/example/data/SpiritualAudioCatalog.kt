@@ -9,14 +9,50 @@ enum class QuranReciter(
     ALAFASY(
         id = "alafasy",
         displayName = "Mişari Raşid el-Afasi",
-        subtitle = "Net & Huzurlu Tilavet",
+        subtitle = "Net & Huzurlu Tilavet • Kuveyt",
         baseUrl = "https://server8.mp3quran.net/afs"
     ),
     SUDAIS(
         id = "sudais",
         displayName = "Abdurrahman es-Sudeys",
-        subtitle = "Mescid-i Haram (Kabe İmamı)",
+        subtitle = "Mescid-i Haram • Kabe İmamı",
         baseUrl = "https://server11.mp3quran.net/sds"
+    ),
+    MAHER(
+        id = "maher",
+        displayName = "Mahir el-Muaykili",
+        subtitle = "Mescid-i Haram • Duygusal Kıraat",
+        baseUrl = "https://server12.mp3quran.net/maher"
+    ),
+    SHURAIM(
+        id = "shuraim",
+        displayName = "Suud eş-Şureym",
+        subtitle = "Kabe-i Muazzama • Klasik Üslup",
+        baseUrl = "https://server7.mp3quran.net/shur"
+    ),
+    ABDULBASIT(
+        id = "abdulbasit",
+        displayName = "Abdülbasit Abdüssamed",
+        subtitle = "Efsanevi Mısır Okulu • Murattel",
+        baseUrl = "https://server7.mp3quran.net/abdulsamad"
+    ),
+    HUSARY(
+        id = "husary",
+        displayName = "Mahmud Halil el-Husari",
+        subtitle = "Tecvid & Talim Referansı",
+        baseUrl = "https://server13.mp3quran.net/husr"
+    ),
+    MINSHAWI(
+        id = "minshawi",
+        displayName = "Muhammed Sıddık el-Minşavi",
+        subtitle = "Derin Huzur & Huşu • Mısır",
+        baseUrl = "https://server11.mp3quran.net/minsh"
+    ),
+    DOSSARI(
+        id = "dossari",
+        displayName = "Yasir ed-Devseri",
+        subtitle = "Mescid-i Haram • Etkileyici Ton",
+        baseUrl = "https://server11.mp3quran.net/yasser"
     );
 
     fun surahUrl(surahNumber: Int): String {
@@ -24,6 +60,16 @@ enum class QuranReciter(
         return "$baseUrl/$padded.mp3"
     }
 }
+
+data class LiveRadioStation(
+    val id: String,
+    val name: String,
+    val category: String,
+    val description: String,
+    val streamUrl: String,
+    val fallbackUrl: String? = null,
+    val isHls: Boolean = false
+)
 
 data class QuranSurahAudio(
     val number: Int,
@@ -48,8 +94,71 @@ object SpiritualAudioCatalog {
 
     const val ROOT_ID = "umre_audio_root"
     const val QURAN_ROOT_ID = "umre_quran_root"
+    const val RADIO_ROOT_ID = "umre_radio_root"
     const val ILAHI_ROOT_ID = "umre_ilahi_root"
     const val DUA_ROOT_ID = "umre_dua_root"
+
+    val liveRadios: List<LiveRadioStation> = listOf(
+        LiveRadioStation(
+            id = "radio_vav",
+            name = "Vav Radyo",
+            category = "Kur'an • Meal • Sohbet",
+            description = "Kesintisiz Kur'an-ı Kerim, tefsir, hadis ve maneviyat programları",
+            streamUrl = "https://trkvz-radyolar.ercdn.net/radyovav/playlist.m3u8",
+            isHls = true
+        ),
+        LiveRadioStation(
+            id = "radio_diyanet_kuran",
+            name = "Diyanet Kur'an Radyo",
+            category = "7/24 Hatim & Tilavet",
+            description = "Diyanet İşleri Başkanlığı resmi Kur'an-ı Kerim ve meali yayını",
+            streamUrl = "https://eustr73.mediatriple.net/videoonlylive/mtikoimxnztxlive/broadcast_5e3c14192aa92.smil/playlist.m3u8",
+            fallbackUrl = "https://content.nocvp.com/asset/7LzphJom/playlist.m3u8",
+            isHls = true
+        ),
+        LiveRadioStation(
+            id = "radio_diyanet",
+            name = "Diyanet Radyo",
+            category = "Dini Yayın • İlahi • Bilgi",
+            description = "Diyanet İşleri Başkanlığı kültür, aile, ilahi ve dini bilgi radyosu",
+            streamUrl = "https://eustr73.mediatriple.net/videoonlylive/mtikoimxnztxlive/broadcast_5e3c1171d7d2a.smil/playlist.m3u8",
+            fallbackUrl = "https://content.nocvp.com/asset/7Lzp89e5/playlist.m3u8",
+            isHls = true
+        ),
+        LiveRadioStation(
+            id = "radio_risalet",
+            name = "Diyanet Risalet Radyo",
+            category = "Siyer • Hadis • Tefsir",
+            description = "Peygamber Efendimizin hayatı, siyer ve risalet temalı yayınlar",
+            streamUrl = "https://eustr73.mediatriple.net/videoonlylive/mtikoimxnztxlive/broadcast_5e3c1520b2626.smil/playlist.m3u8",
+            isHls = true
+        ),
+        LiveRadioStation(
+            id = "radio_akra",
+            name = "Akra FM",
+            category = "İlahi • Tasavvuf • Sohbet",
+            description = "Tasavvuf musikisi, seçkin ilahiler ve gönül dünyası sohbetleri",
+            streamUrl = "https://cdn3.akradyo.net/akracanli2/_definst_/livestream_aac/playlist.m3u8",
+            isHls = true
+        ),
+        LiveRadioStation(
+            id = "radio_lalegul",
+            name = "Lalegül FM",
+            category = "İlahi • Kaside • Sohbet",
+            description = "Günün her saati huzur veren ilahiler, kasideler ve ilmi sohbetler",
+            streamUrl = "https://icecast.netmedya.net/lalegulfm",
+            isHls = false
+        ),
+        LiveRadioStation(
+            id = "radio_erkam",
+            name = "Erkam Radyo",
+            category = "İlahi • Kur'an • Gönül",
+            description = "Seçkin ilahiler, ezgiler, Kur'an tilaveti ve yol arkadaşlığı",
+            streamUrl = "https://live.raddyo.com/radio/8010/radio.mp3",
+            fallbackUrl = "https://yayin2.canliyayin.org:10910/stream",
+            isHls = false
+        )
+    )
 
     val quranSurahs: List<QuranSurahAudio> = listOf(
         QuranSurahAudio(1, "Fatiha", "الفاتحة", 7, "Yolculuğun ve her hayrın açılışı"),
@@ -120,6 +229,8 @@ object SpiritualAudioCatalog {
     )
 
     fun findSurah(number: Int): QuranSurahAudio? = quranSurahs.firstOrNull { it.number == number }
+
+    fun findRadio(id: String): LiveRadioStation? = liveRadios.firstOrNull { it.id == id }
 
     fun findIlahi(id: String): IlahiTrack? =
         IlahiTrack.entries.firstOrNull { "ilahi_${it.name.lowercase()}" == id }

@@ -50,6 +50,10 @@ import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.DownloadDone
+import androidx.compose.material.icons.rounded.OfflinePin
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -97,9 +101,12 @@ import androidx.media3.session.SessionToken
 import com.example.audio.CarAudioOutputType
 import com.example.audio.CarConnectionMonitor
 import com.example.audio.CarConnectionState
+import com.example.audio.IlahiWavGenerator
+import com.example.audio.OfflineAudioDownloader
 import com.example.audio.UmreAudioService
 import com.example.data.IlahiTrack
 import com.example.data.JourneyDuaAudio
+import com.example.data.LiveRadioStation
 import com.example.data.QuranReciter
 import com.example.data.QuranSurahAudio
 import com.example.data.SpiritualAudioCatalog
@@ -128,6 +135,8 @@ import kotlinx.coroutines.withContext
 fun SpiritualAudioScreen(
     isDeviceOnline: Boolean,
     onBack: () -> Unit,
+    defaultReciterId: String = "alafasy",
+    onSelectReciter: (String) -> Unit = {},
     quranBookmarkSurah: Int = 1,
     quranCompletedSurahs: Set<String> = emptySet(),
     onOpenReader: (Int) -> Unit = {},
@@ -144,8 +153,22 @@ fun SpiritualAudioScreen(
         .collectAsStateWithLifecycle(initialValue = connectionMonitor.currentState())
 
     var selectedTab by remember { mutableIntStateOf(0) }
-    var selectedReciter by remember { mutableStateOf(QuranReciter.ALAFASY) }
+    var selectedReciter by remember(defaultReciterId) {
+        mutableStateOf(
+            QuranReciter.entries.firstOrNull { it.id == defaultReciterId } ?: QuranReciter.ALAFASY
+        )
+    }
     var showCarGuide by remember { mutableStateOf(false) }
+
+    // Offline download state
+    var downloadedSurahs by remember(selectedReciter) {
+        mutableStateOf(OfflineAudioDownloader.downloadedSurahIds(context, selectedReciter))
+    }
+    var offlineSizeMb by remember { mutableStateOf(OfflineAudioDownloader.totalOfflineSizeMb(context)) }
+    var downloadingSurahNumber by remember { mutableStateOf<Int?>(null) }
+    var downloadProgress by remember { mutableStateOf(0f) }
+    var downloadFeedback by remember { mutableStateOf<String?>(null) }
+    var radioFallbackTriedIds by remember { mutableStateOf(emptySet<String>()) }
 
     // Media3 MediaController bound to UmreAudioService (works seamlessly with Android Auto & lock screen)
     var controller by remember { mutableStateOf<MediaController?>(null) }
@@ -153,7 +176,7 @@ fun SpiritualAudioScreen(
     var isBuffering by remember { mutableStateOf(false) }
     var currentMediaId by remember { mutableStateOf<String?>(null) }
     var currentTitle by remember { mutableStateOf("Çalınan Parça Yok") }
-    var currentArtist by remember { mutableStateOf("Bir sure veya ilahi seçin") }
+    var currentArtist by remember { mutableStateOf("Bir sure, radyo veya ilahi seçin") }
     var durationMs by remember { mutableLongStateOf(0L) }
     var positionMs by remember { mutableLongStateOf(0L) }
     var repeatOne by remember { mutableStateOf(false) }
@@ -185,10 +208,26 @@ fun SpiritualAudioScreen(
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                val activeId = activeController?.currentMediaItem?.mediaId
+                if (activeId != null && activeId.startsWith("radio_")) {
+                    val station = SpiritualAudioCatalog.findRadio(activeId)
+                    if (station != null && !station.fallbackUrl.isNullOrBlank() && activeId !in radioFallbackTriedIds) {
+                        radioFallbackTriedIds = radioFallbackTriedIds + activeId
+                        val altItem = UmreAudioService.buildRadioMediaItem(
+                            station = station,
+                            artworkUri = UmreAudioService.appArtworkUri(context),
+                            useFallback = true
+                        )
+                        activeController?.setMediaItem(altItem)
+                        activeController?.prepare()
+                        activeController?.play()
+                        return
+                    }
+                }
                 playbackError = if (!isDeviceOnline) {
-                    "Kur'an tilaveti yayını için internet gerekir. Çevrimdışı İlahiler veya Dualar sekmesini kullanabilirsiniz."
+                    "Canlı radyo ve çevrimiçi sure yayını için internet gerekir. İndirdiğiniz sureleri, İlahiler veya Dualar sekmesini çevrimdışı kullanabilirsiniz."
                 } else {
-                    "Ses akışı başlatılamadı (${error.errorCodeName}). Tekrar deneyin veya başka bir kıraat seçin."
+                    "Ses akışı başlatılamadı (${error.errorCodeName}). Tekrar deneyin veya başka bir radyo / hafız seçin."
                 }
             }
         }
@@ -274,13 +313,56 @@ fun SpiritualAudioScreen(
         playbackError = null
         val artwork = UmreAudioService.appArtworkUri(context)
         val playlist = SpiritualAudioCatalog.quranSurahs.map {
-            UmreAudioService.buildQuranMediaItem(it.number, selectedReciter, artwork)
+            UmreAudioService.buildQuranMediaItem(context, it.number, selectedReciter, artwork)
         }
         val startIndex = SpiritualAudioCatalog.quranSurahs.indexOfFirst { it.number == surah.number }
             .coerceAtLeast(0)
         c.setMediaItems(playlist, startIndex, 0L)
         c.prepare()
         c.play()
+    }
+
+    fun playRadioStation(station: LiveRadioStation) {
+        val c = controller ?: return
+        if (voice.isSpeaking) voice.stop()
+        playbackError = null
+        radioFallbackTriedIds = radioFallbackTriedIds - station.id
+        val item = UmreAudioService.buildRadioMediaItem(
+            station = station,
+            artworkUri = UmreAudioService.appArtworkUri(context)
+        )
+        c.setMediaItem(item)
+        c.prepare()
+        c.play()
+    }
+
+    fun downloadSurahOffline(surah: QuranSurahAudio) {
+        if (downloadingSurahNumber != null) return
+        val reciter = selectedReciter
+        downloadingSurahNumber = surah.number
+        downloadProgress = 0f
+        downloadFeedback = "${surah.turkishName} Suresi indiriliyor..."
+        scope.launch {
+            val result = OfflineAudioDownloader.downloadSurah(context, reciter, surah.number) { p ->
+                downloadProgress = p
+            }
+            downloadingSurahNumber = null
+            result.onSuccess {
+                downloadedSurahs = OfflineAudioDownloader.downloadedSurahIds(context, reciter)
+                offlineSizeMb = OfflineAudioDownloader.totalOfflineSizeMb(context)
+                downloadFeedback = "${surah.turkishName} Suresi çevrimdışı kaydedildi."
+            }.onFailure { err ->
+                downloadFeedback = "İndirilemedi: ${err.localizedMessage ?: "İnternet bağlantısını kontrol edin."}"
+            }
+        }
+    }
+
+    fun deleteSurahOffline(surah: QuranSurahAudio) {
+        val reciter = selectedReciter
+        OfflineAudioDownloader.deleteSurah(context, reciter, surah.number)
+        downloadedSurahs = OfflineAudioDownloader.downloadedSurahIds(context, reciter)
+        offlineSizeMb = OfflineAudioDownloader.totalOfflineSizeMb(context)
+        downloadFeedback = "${surah.turkishName} Suresi çevrimdışı kayıttan silindi."
     }
 
     fun playIlahi(track: IlahiTrack) {
@@ -358,7 +440,7 @@ fun SpiritualAudioScreen(
         }
 
         // Tabs
-        val tabs = listOf("Kur'an Tilaveti", "İlahiler", "Dualar")
+        val tabs = listOf("Kur'an", "Radyolar", "İlahiler", "Dualar")
         PrimaryTabRow(
             selectedTabIndex = selectedTab,
             containerColor = MidnightNavy,
@@ -379,7 +461,8 @@ fun SpiritualAudioScreen(
                             text = label,
                             color = if (selectedTab == idx) GoldBright else SlateText,
                             fontWeight = if (selectedTab == idx) FontWeight.Bold else FontWeight.Medium,
-                            maxLines = 1
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     },
                     modifier = Modifier.testTag("audio_tab_$idx")
@@ -464,13 +547,13 @@ fun SpiritualAudioScreen(
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = "Kur'an Okuma & Hatim Takibi",
+                                            text = "Diyanet Tarzı Renkli Kur'an & Takip",
                                             style = MaterialTheme.typography.titleSmall,
                                             color = GoldBright,
                                             fontWeight = FontWeight.Bold
                                         )
                                         Text(
-                                            text = "$doneCount / $totalCount sure tamamlandı • Ayraç: $bookmarkedName",
+                                            text = "$doneCount / $totalCount sure okundu • Ayraç: $bookmarkedName",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = SlateText
                                         )
@@ -502,11 +585,18 @@ fun SpiritualAudioScreen(
                             }
                         }
 
-                        // Reciter selector
                         item {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OfflineAudioSummaryBanner(
+                                downloadedSurahCount = downloadedSurahs.size,
+                                totalSizeMb = offlineSizeMb
+                            )
+                        }
+
+                        // 8 Famous Reciters selector
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(
-                                    text = "Hafız Seçimi",
+                                    text = "Ünlü Hafız Seçimi (${QuranReciter.entries.size} Hafız)",
                                     style = MaterialTheme.typography.labelLarge,
                                     color = GoldBright,
                                     fontWeight = FontWeight.Bold
@@ -521,7 +611,10 @@ fun SpiritualAudioScreen(
                                         val selected = selectedReciter == reciter
                                         FilterChip(
                                             selected = selected,
-                                            onClick = { selectedReciter = reciter },
+                                            onClick = {
+                                                selectedReciter = reciter
+                                                onSelectReciter(reciter.id)
+                                            },
                                             label = { Text(reciter.displayName, maxLines = 1) },
                                             colors = FilterChipDefaults.filterChipColors(
                                                 selectedContainerColor = MetallicGold,
@@ -533,9 +626,21 @@ fun SpiritualAudioScreen(
                                         )
                                     }
                                 }
+                                Text(
+                                    text = "Seçili: ${selectedReciter.displayName} — ${selectedReciter.subtitle}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = IvoryText.copy(alpha = 0.85f)
+                                )
+                                downloadFeedback?.let { msg ->
+                                    Text(
+                                        text = msg,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = EmeraldSuccess
+                                    )
+                                }
                                 if (!isDeviceOnline) {
                                     Text(
-                                        text = "İnternet bağlantısı yok: Kur'an yayını için bağlantı gerekir. Çevrimdışı dinlemek için İlahiler veya Dualar sekmesini kullanabilirsiniz.",
+                                        text = "İnternet yok: İndirdiğiniz sureler, İlahiler ve Dualar çevrimdışı çalışır.",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = Color(0xFFFFA5A5)
                                     )
@@ -545,12 +650,20 @@ fun SpiritualAudioScreen(
 
                         items(SpiritualAudioCatalog.quranSurahs, key = { it.number }) { surah ->
                             val isActive = currentMediaId == surah.mediaId(selectedReciter)
+                            val isOffline = surah.number in downloadedSurahs
+                            val isDownloading = downloadingSurahNumber == surah.number
                             QuranSurahCard(
                                 surah = surah,
                                 isActive = isActive,
                                 isPlaying = isActive && isPlaying,
                                 isBookmarked = quranBookmarkSurah == surah.number,
                                 isCompleted = quranCompletedSurahs.contains(surah.number.toString()),
+                                isDownloaded = isOffline,
+                                isDownloading = isDownloading,
+                                downloadProgress = if (isDownloading) downloadProgress else 0f,
+                                onDownloadOrDelete = {
+                                    if (isOffline) deleteSurahOffline(surah) else downloadSurahOffline(surah)
+                                },
                                 onOpenReader = { onOpenReader(surah.number) },
                                 onClick = {
                                     if (isActive) {
@@ -565,6 +678,52 @@ fun SpiritualAudioScreen(
 
                     1 -> {
                         item {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    text = "Canlı İslami Radyolar & Kur'an Yayınları",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = GoldBright,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "Vav Radyo, Diyanet Kur'an Radyo, Diyanet Radyo, Risalet, Akra FM, Lalegül FM ve Erkam Radyo kesintisiz olarak Android Auto'da da dinlenebilir.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = SlateText
+                                )
+                                if (!isDeviceOnline) {
+                                    Text(
+                                        text = "Canlı radyo akışı için internet bağlantısı gerekir.",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color(0xFFFFA5A5)
+                                    )
+                                }
+                            }
+                        }
+                        items(SpiritualAudioCatalog.liveRadios, key = { it.id }) { station ->
+                            val isActive = currentMediaId == station.id
+                            LiveRadioStationCard(
+                                station = station,
+                                isActive = isActive,
+                                isPlaying = isActive && isPlaying,
+                                onClick = {
+                                    if (isActive) {
+                                        controller?.let { if (it.isPlaying) it.pause() else it.play() }
+                                    } else {
+                                        playRadioStation(station)
+                                    }
+                                }
+                            )
+                        }
+                    }
+
+                    2 -> {
+                        item {
+                            OfflineAudioSummaryBanner(
+                                downloadedSurahCount = downloadedSurahs.size,
+                                totalSizeMb = offlineSizeMb
+                            )
+                        }
+                        item {
                             GoldPrimaryButton(
                                 text = "Cihazdan MP3 İlahi / Tilavet Ekle",
                                 icon = Icons.Rounded.AudioFile,
@@ -574,8 +733,35 @@ fun SpiritualAudioScreen(
                             )
                         }
                         item {
+                            GoldPrimaryButton(
+                                text = if (isPreparingOffline) "İlahiler Hazırlanıyor..." else "Tüm Çevrimdışı İlahileri İndir / Hazırla",
+                                icon = Icons.Rounded.DownloadDone,
+                                enabled = !isPreparingOffline,
+                                onClick = {
+                                    isPreparingOffline = true
+                                    downloadFeedback = null
+                                    scope.launch {
+                                        withContext(Dispatchers.IO) {
+                                            IlahiTrack.entries.forEach { t ->
+                                                IlahiWavGenerator.getOrCreateWavFile(context, t)
+                                            }
+                                        }
+                                        isPreparingOffline = false
+                                        downloadFeedback = "3 makam ilahi (Hicaz, Uşşak, Rast) çevrimdışı ve Android Auto için hazır."
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                testTag = "spiritual_prepare_all_ilahi"
+                            )
+                        }
+                        downloadFeedback?.let { msg ->
+                            item {
+                                Text(text = msg, style = MaterialTheme.typography.labelSmall, color = EmeraldSuccess)
+                            }
+                        }
+                        item {
                             Text(
-                                text = "Dahili makam ilahileri çevrimdışı önbelleğe alınarak Android Auto üzerinden doğrudan çalınabilir.",
+                                text = "Dahili makam ilahileri cihaz içinde çevrimdışı saklanır. Kur'an sekmesinden seçtiğiniz sureleri de indirip internetin çekmediği çöl ve sınır yollarında dinleyebilirsiniz.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = SlateText
                             )
@@ -597,7 +783,7 @@ fun SpiritualAudioScreen(
                         }
                     }
 
-                    2 -> {
+                    3 -> {
                         item {
                             Text(
                                 text = "Dualar cihaz içi sesli okuma (TTS) ile internet olmadan okunur. Araç Bluetooth veya USB çıkışından dinleyebilirsiniz.",
@@ -763,48 +949,48 @@ private fun QuranSurahCard(
     isPlaying: Boolean,
     isBookmarked: Boolean = false,
     isCompleted: Boolean = false,
+    isDownloaded: Boolean = false,
+    isDownloading: Boolean = false,
+    downloadProgress: Float = 0f,
+    onDownloadOrDelete: () -> Unit = {},
     onOpenReader: () -> Unit = {},
     onClick: () -> Unit
 ) {
     MetallicCard(
         borderColor = if (isActive) GoldBright else if (isCompleted) EmeraldSuccess.copy(alpha = 0.55f) else NavyOutline,
         onClick = onClick,
-        contentPadding = PaddingValues(14.dp)
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(if (isActive) MetallicGold else if (isCompleted) EmeraldContainer else MidnightNavy),
-                contentAlignment = Alignment.Center
+        Column {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                if (isCompleted && !isActive) {
-                    Icon(
-                        imageVector = Icons.Rounded.CheckCircle,
-                        contentDescription = "Okundu",
-                        tint = EmeraldSuccess,
-                        modifier = Modifier.size(20.dp)
-                    )
-                } else {
-                    Text(
-                        text = surah.number.toString(),
-                        style = MaterialTheme.typography.titleSmall.copy(fontFamily = MonoFontFamily),
-                        color = if (isActive) ObsidianBlack else GoldBright,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(if (isActive) MetallicGold else if (isCompleted) EmeraldContainer else MidnightNavy),
+                    contentAlignment = Alignment.Center
                 ) {
+                    if (isCompleted && !isActive) {
+                        Icon(
+                            imageVector = Icons.Rounded.CheckCircle,
+                            contentDescription = "Okundu",
+                            tint = EmeraldSuccess,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    } else {
+                        Text(
+                            text = surah.number.toString(),
+                            style = MaterialTheme.typography.titleSmall.copy(fontFamily = MonoFontFamily),
+                            color = if (isActive) ObsidianBlack else GoldBright,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -813,7 +999,10 @@ private fun QuranSurahCard(
                             text = "${surah.turkishName} Suresi",
                             style = MaterialTheme.typography.titleSmall,
                             color = if (isActive) GoldBright else IvoryText,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
                         )
                         if (isBookmarked) {
                             Icon(
@@ -823,38 +1012,79 @@ private fun QuranSurahCard(
                                 modifier = Modifier.size(14.dp)
                             )
                         }
+                        if (isDownloaded) {
+                            Icon(
+                                imageVector = Icons.Rounded.OfflinePin,
+                                contentDescription = "Çevrimdışı hazır",
+                                tint = EmeraldSuccess,
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
                     }
                     Text(
-                        text = surah.arabicName,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = GoldBright.copy(alpha = 0.85f)
+                        text = "${surah.arabicName} • ${surah.ayahCount} ayet",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = GoldBright.copy(alpha = 0.8f),
+                        maxLines = 1
+                    )
+                    Text(
+                        text = surah.note,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SlateText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-                Text(
-                    text = "${surah.ayahCount} ayet • ${surah.note}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = SlateText,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            IconButton(
-                onClick = onOpenReader,
-                modifier = Modifier.testTag("read_surah_${surah.number}")
-            ) {
+                IconButton(
+                    onClick = onDownloadOrDelete,
+                    enabled = !isDownloading,
+                    modifier = Modifier.testTag("download_surah_${surah.number}")
+                ) {
+                    if (isDownloading) {
+                        CircularProgressIndicator(
+                            color = GoldBright,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    } else {
+                        Icon(
+                            imageVector = if (isDownloaded) Icons.Rounded.DeleteOutline else Icons.Rounded.Download,
+                            contentDescription = if (isDownloaded) "Çevrimdışı kaydı sil" else "Çevrimdışı indir",
+                            tint = if (isDownloaded) EmeraldSuccess else SlateText,
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
+                }
+                IconButton(
+                    onClick = onOpenReader,
+                    modifier = Modifier.testTag("read_surah_${surah.number}")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.MenuBook,
+                        contentDescription = "${surah.turkishName} suresini oku",
+                        tint = GoldBright,
+                        modifier = Modifier.size(21.dp)
+                    )
+                }
                 Icon(
-                    imageVector = Icons.Rounded.MenuBook,
-                    contentDescription = "${surah.turkishName} suresini oku",
-                    tint = GoldBright,
-                    modifier = Modifier.size(22.dp)
+                    imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    contentDescription = if (isPlaying) "Duraklat" else "Oynat",
+                    tint = if (isActive) GoldBright else SlateText,
+                    modifier = Modifier.size(26.dp)
                 )
             }
-            Icon(
-                imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                contentDescription = if (isPlaying) "Duraklat" else "Oynat",
-                tint = if (isActive) GoldBright else SlateText,
-                modifier = Modifier.size(28.dp)
-            )
+            if (isDownloading) {
+                Spacer(modifier = Modifier.height(6.dp))
+                LinearProgressIndicator(
+                    progress = { downloadProgress.coerceIn(0.05f, 1f) },
+                    color = MetallicGold,
+                    trackColor = ObsidianBlack,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                )
+            }
         }
     }
 }

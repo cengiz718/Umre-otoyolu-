@@ -8,20 +8,20 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
-import com.example.R
 import com.example.data.IlahiTrack
+import com.example.data.LiveRadioStation
 import com.example.data.QuranReciter
 import com.example.data.SpiritualAudioCatalog
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
-
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -30,7 +30,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Media3 MediaLibraryService providing background playback, lock-screen media controls,
- * Bluetooth AVRCP steering-wheel controls, and full Android Auto USB/Wireless browse tree.
+ * Bluetooth AVRCP steering-wheel controls, live HLS/MP3 radio playback,
+ * offline downloaded Quran playback, and Android Auto USB/Wireless browse tree.
  */
 @OptIn(UnstableApi::class)
 class UmreAudioService : MediaLibraryService() {
@@ -74,7 +75,13 @@ class UmreAudioService : MediaLibraryService() {
                     folderItem(
                         SpiritualAudioCatalog.QURAN_ROOT_ID,
                         "Kur'an-ı Kerim Tilaveti",
-                        "Yolculuk ve Umre sureleri",
+                        "Yolculuk sureleri & çevrimdışı kayıtlar",
+                        artworkUri
+                    ),
+                    folderItem(
+                        SpiritualAudioCatalog.RADIO_ROOT_ID,
+                        "Canlı Radyolar (Vav, Diyanet)",
+                        "Kur'an, İlahi & Sohbet yayınları",
                         artworkUri
                     ),
                     folderItem(
@@ -87,7 +94,18 @@ class UmreAudioService : MediaLibraryService() {
 
                 SpiritualAudioCatalog.QURAN_ROOT_ID -> {
                     SpiritualAudioCatalog.quranSurahs.map { surah ->
-                        buildQuranMediaItem(surah.number, QuranReciter.ALAFASY, artworkUri)
+                        buildQuranMediaItem(
+                            this@UmreAudioService,
+                            surah.number,
+                            QuranReciter.ALAFASY,
+                            artworkUri
+                        )
+                    }
+                }
+
+                SpiritualAudioCatalog.RADIO_ROOT_ID -> {
+                    SpiritualAudioCatalog.liveRadios.map { station ->
+                        buildRadioMediaItem(station, artworkUri)
                     }
                 }
 
@@ -129,8 +147,8 @@ class UmreAudioService : MediaLibraryService() {
             .build()
 
         player = ExoPlayer.Builder(this)
-            .setAudioAttributes(audioAttributes, true) // automatic audio focus handling
-            .setHandleAudioBecomingNoisy(true) // auto-pause when USB/AUX/BT disconnects
+            .setAudioAttributes(audioAttributes, true)
+            .setHandleAudioBecomingNoisy(true)
             .build().apply {
                 repeatMode = Player.REPEAT_MODE_ALL
             }
@@ -182,16 +200,27 @@ class UmreAudioService : MediaLibraryService() {
                 )
                 .build()
 
-        fun buildQuranMediaItem(surahNumber: Int, reciter: QuranReciter, artworkUri: Uri): MediaItem {
+        fun buildQuranMediaItem(
+            context: Context,
+            surahNumber: Int,
+            reciter: QuranReciter,
+            artworkUri: Uri
+        ): MediaItem {
             val surah = SpiritualAudioCatalog.findSurah(surahNumber)
                 ?: SpiritualAudioCatalog.quranSurahs.first()
+            val isOffline = OfflineAudioDownloader.isSurahDownloaded(context, reciter, surah.number)
+            val uri = if (isOffline) {
+                Uri.fromFile(OfflineAudioDownloader.localSurahFile(context, reciter, surah.number))
+            } else {
+                Uri.parse(reciter.surahUrl(surah.number))
+            }
             return MediaItem.Builder()
                 .setMediaId(surah.mediaId(reciter))
-                .setUri(reciter.surahUrl(surah.number))
+                .setUri(uri)
                 .setMediaMetadata(
                     MediaMetadata.Builder()
                         .setTitle("${surah.number}. ${surah.turkishName} Suresi")
-                        .setArtist(reciter.displayName)
+                        .setArtist(if (isOffline) "${reciter.displayName} • Çevrimdışı" else reciter.displayName)
                         .setAlbumTitle("Kur'an-ı Kerim Tilaveti")
                         .setSubtitle("${surah.ayahCount} ayet • ${surah.note}")
                         .setArtworkUri(artworkUri)
@@ -201,6 +230,37 @@ class UmreAudioService : MediaLibraryService() {
                         .build()
                 )
                 .build()
+        }
+
+        fun buildRadioMediaItem(
+            station: LiveRadioStation,
+            artworkUri: Uri,
+            useFallback: Boolean = false
+        ): MediaItem {
+            val chosenUrl = if (useFallback && !station.fallbackUrl.isNullOrBlank()) {
+                station.fallbackUrl
+            } else {
+                station.streamUrl
+            }
+            val builder = MediaItem.Builder()
+                .setMediaId(station.id)
+                .setUri(chosenUrl)
+                .setMediaMetadata(
+                    MediaMetadata.Builder()
+                        .setTitle(station.name)
+                        .setArtist("Canlı Yayın • ${station.category}")
+                        .setAlbumTitle("İslami Radyolar")
+                        .setSubtitle(station.description)
+                        .setArtworkUri(artworkUri)
+                        .setIsBrowsable(false)
+                        .setIsPlayable(true)
+                        .setMediaType(MediaMetadata.MEDIA_TYPE_RADIO_STATION)
+                        .build()
+                )
+            if (station.isHls || chosenUrl.endsWith(".m3u8", ignoreCase = true)) {
+                builder.setMimeType(MimeTypes.APPLICATION_M3U8)
+            }
+            return builder.build()
         }
 
         fun buildIlahiMediaItem(context: Context, track: IlahiTrack, artworkUri: Uri): MediaItem {
@@ -229,7 +289,11 @@ class UmreAudioService : MediaLibraryService() {
                 val reciterId = parts.getOrNull(1)
                 val number = parts.getOrNull(2)?.toIntOrNull() ?: return null
                 val reciter = QuranReciter.entries.firstOrNull { it.id == reciterId } ?: QuranReciter.ALAFASY
-                return buildQuranMediaItem(number, reciter, artworkUri)
+                return buildQuranMediaItem(context, number, reciter, artworkUri)
+            }
+            if (mediaId.startsWith("radio_")) {
+                val station = SpiritualAudioCatalog.findRadio(mediaId) ?: return null
+                return buildRadioMediaItem(station, artworkUri)
             }
             if (mediaId.startsWith("ilahi_")) {
                 val track = SpiritualAudioCatalog.findIlahi(mediaId) ?: return null

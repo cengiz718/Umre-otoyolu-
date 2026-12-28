@@ -544,6 +544,12 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 QuickNavRow(
+                    title = "105 Kutsal Yer & Sesli Rehber",
+                    subtitle = "Kabe, Mescid-i Nebevi, Uhud, Bedir • HD görsel & GPS anlatım",
+                    icon = Icons.Rounded.Mosque,
+                    onClick = { onOpenSecondary(SecondaryScreen.SacredPlaces) }
+                )
+                QuickNavRow(
                     title = "İnteraktif Güzergah",
                     subtitle = "9 durak • Cilvegözü → Şam → Amman → Medine → Mekke",
                     icon = Icons.Rounded.Map,
@@ -786,6 +792,7 @@ private fun AeroPackQuickDock(
     onOpenSecondary: (SecondaryScreen) -> Unit
 ) {
     val actions = listOf(
+        Triple("105 Kutsal Yer", Icons.Rounded.Mosque) { onOpenSecondary(SecondaryScreen.SacredPlaces) },
         Triple("Mekan Ara", Icons.Rounded.Search) { onOpenSecondary(SecondaryScreen.PlaceSearch("all")) },
         Triple("Park Yerim", Icons.Rounded.LocalParking) { onOpenSecondary(SecondaryScreen.ParkingSpot) },
         Triple("Grup Takip", Icons.Rounded.Group) { onOpenSecondary(SecondaryScreen.GroupSafety) },

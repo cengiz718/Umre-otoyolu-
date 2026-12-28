@@ -34,6 +34,7 @@ sealed interface SecondaryScreen {
     data class PlaceSearch(val initialCategoryId: String = "all") : SecondaryScreen
     data object ParkingSpot : SecondaryScreen
     data object GroupSafety : SecondaryScreen
+    data object SacredPlaces : SecondaryScreen
     data class CompanionTools(val initialTab: Int = 0) : SecondaryScreen
 }
 
@@ -100,6 +101,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val quranCompletedSurahs: StateFlow<Set<String>> = storage.quranCompletedSurahsFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
 
+    val quranMushafStyle: StateFlow<String> = storage.quranMushafStyleFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "diyanet")
+
+    val quranFontFamily: StateFlow<String> = storage.quranFontFamilyFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "amiri")
+
+    val quranColoredTajwid: StateFlow<Boolean> = storage.quranColoredTajwidFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    val apkDownloadUrl: StateFlow<String> = storage.apkDownloadUrlFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), LocalStorageManager.DEFAULT_APK_DOWNLOAD_URL)
+
+    val updateCheckUrl: StateFlow<String> = storage.updateCheckUrlFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
+
     val parkingSpot: StateFlow<ParkingSpotRecord?> = storage.parkingSpotFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
@@ -114,6 +130,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setQuranBookmarkSurah(surahNumber: Int) = viewModelScope.launch { storage.setQuranBookmarkSurah(surahNumber) }
     fun toggleQuranSurahCompleted(surahNumber: Int) = viewModelScope.launch { storage.toggleQuranSurahCompleted(surahNumber) }
     fun resetQuranProgress() = viewModelScope.launch { storage.resetQuranProgress() }
+    fun setQuranMushafStyle(style: String) = viewModelScope.launch { storage.setQuranMushafStyle(style) }
+    fun setQuranFontFamily(family: String) = viewModelScope.launch { storage.setQuranFontFamily(family) }
+    fun setQuranColoredTajwid(enabled: Boolean) = viewModelScope.launch { storage.setQuranColoredTajwid(enabled) }
+    fun setApkDownloadUrl(url: String) = viewModelScope.launch {
+        storage.setApkDownloadUrl(url)
+        _toastMessage.value = "APK indirme / paylaşım linki kaydedildi."
+    }
+    fun setUpdateCheckUrl(url: String) = viewModelScope.launch {
+        storage.setUpdateCheckUrl(url)
+        _toastMessage.value = "Güncelleme kontrol linki kaydedildi."
+    }
 
     val costBreakdown: StateFlow<CostBreakdown?> = combine(
         calculatorInputs,
