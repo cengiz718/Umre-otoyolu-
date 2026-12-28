@@ -70,14 +70,13 @@ object FormatUtils {
     }
 
     fun openGoogleMaps(context: Context, lat: Double, lng: Double, label: String) {
-        val encodedLabel = URLEncoder.encode(label, "UTF-8")
-        val geoUri = Uri.parse("geo:$lat,$lng?q=$lat,$lng($encodedLabel)")
-        val webUri = Uri.parse("https://www.google.com/maps/search/?api=1&query=$lat,$lng")
+        val navigationUri = Uri.parse(RouteNavigationLinks.directionsUrl(lat, lng, label))
+        val geoUri = Uri.parse("geo:$lat,$lng?q=$lat,$lng")
         try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, geoUri))
+            context.startActivity(Intent(Intent.ACTION_VIEW, navigationUri))
         } catch (_: Exception) {
             try {
-                context.startActivity(Intent(Intent.ACTION_VIEW, webUri))
+                context.startActivity(Intent(Intent.ACTION_VIEW, geoUri))
             } catch (_: Exception) {
             }
         }
