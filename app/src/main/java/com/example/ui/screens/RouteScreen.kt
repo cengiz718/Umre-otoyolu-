@@ -443,7 +443,7 @@ fun RouteScreen(
                     onToggle = {
                         expandedStopId = if (isExpanded) null else stop.id
                     },
-                    onOpenMaps = { showInAppNavigation = true }
+                    onStartNavigation = { showInAppNavigation = true }
                 )
             }
         }
@@ -606,7 +606,7 @@ private fun RouteStopTimelineCard(
     isExpanded: Boolean,
     voice: VoiceGuideController,
     onToggle: () -> Unit,
-    onOpenMaps: () -> Unit
+    onStartNavigation: () -> Unit
 ) {
     val isPlaying = voice.isSpeaking && voice.activeId == stop.id
     Row(
@@ -750,11 +750,11 @@ private fun RouteStopTimelineCard(
                             testTag = "voice_route_stop_${stop.order}"
                         )
                         OutlinedButton(
-                            onClick = onOpenMaps,
+                            onClick = onStartNavigation,
                             modifier = Modifier
                                 .weight(1f)
                                 .height(48.dp)
-                                .testTag("open_maps_${stop.order}"),
+                                .testTag("start_in_app_navigation_${stop.order}"),
                             shape = RoundedCornerShape(12.dp),
                             border = BorderStroke(1.dp, MetallicGold),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = GoldBright)
