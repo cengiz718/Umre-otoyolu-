@@ -19,7 +19,7 @@ object OfflineIlahiLibrary {
 
     fun sanitizeDisplayName(name: String): String =
         name.substringBeforeLast('.', name)
-            .replace(Regex("[\\\\/:*?\\"<>|]"), "_")
+            .replace(Regex("""[\\/:*?"<>|]"""), "_")
             .replace(Regex("\\s+"), " ")
             .trim().take(80).ifBlank { "İsimsiz İlahi" }
 
