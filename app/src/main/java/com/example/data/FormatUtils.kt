@@ -69,18 +69,7 @@ object FormatUtils {
         }
     }
 
-    fun openGoogleMaps(context: Context, lat: Double, lng: Double, label: String) {
-        val navigationUri = Uri.parse(RouteNavigationLinks.directionsUrl(lat, lng, label))
-        val geoUri = Uri.parse("geo:$lat,$lng?q=$lat,$lng")
-        try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, navigationUri))
-        } catch (_: Exception) {
-            try {
-                context.startActivity(Intent(Intent.ACTION_VIEW, geoUri))
-            } catch (_: Exception) {
-            }
-        }
-    }
+
 
     fun dialPhone(context: Context, number: String) {
         val clean = number.replace(" ", "")
