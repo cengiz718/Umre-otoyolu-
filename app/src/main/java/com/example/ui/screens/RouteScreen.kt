@@ -58,7 +58,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -97,7 +96,6 @@ fun RouteScreen(
     smoothAnimations: Boolean = true,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
     val voice = rememberVoiceGuideController()
     val corridors = remember(seedData?.routeStops) {
         AlternateRoutesRepository.buildCorridors(seedData?.routeStops.orEmpty())
@@ -133,6 +131,7 @@ fun RouteScreen(
 
     var expandedStopId by remember(selectedCorridorId) { mutableStateOf<String?>(stops.firstOrNull()?.id) }
     var showMapMode by remember { mutableStateOf(false) }
+    var showInAppNavigation by remember { mutableStateOf(false) }
     var originMenuExpanded by remember { mutableStateOf(false) }
 
     val routePlaylist = remember(selectedCorridor) {
@@ -222,15 +221,7 @@ fun RouteScreen(
                         firstStop = stops.first(),
                         stopCount = stops.size,
                         totalKm = totalOneWay,
-                        onStartNavigation = {
-                            val firstStop = stops.first()
-                            FormatUtils.openGoogleMaps(
-                                context,
-                                firstStop.lat,
-                                firstStop.lng,
-                                firstStop.name
-                            )
-                        }
+                        onStartNavigation = { showInAppNavigation = true }
                     )
                 }
             }
@@ -452,9 +443,7 @@ fun RouteScreen(
                     onToggle = {
                         expandedStopId = if (isExpanded) null else stop.id
                     },
-                    onOpenMaps = {
-                        FormatUtils.openGoogleMaps(context, stop.lat, stop.lng, stop.name)
-                    }
+                    onOpenMaps = { showInAppNavigation = true }
                 )
             }
         }
@@ -463,6 +452,13 @@ fun RouteScreen(
             controller = voice,
             modifier = Modifier.align(Alignment.BottomCenter)
         )
+
+        if (showInAppNavigation) {
+            InAppRouteNavigationScreen(
+                stops = stops,
+                onClose = { showInAppNavigation = false }
+            )
+        }
     }
 }
 
@@ -844,7 +840,7 @@ private fun RouteDirectNavigationCard(
             )
         }
         Text(
-            text = "Navigasyon seçili rotanın ilk durağına açılır. Diğer duraklardan etap navigasyonunu başlatabilirsiniz.",
+            text = "Harita ve adım adım yol tarifi uygulamanın içinde açılır; başka navigasyon uygulamasına geçilmez.",
             style = MaterialTheme.typography.bodySmall,
             color = SlateText,
             modifier = Modifier.padding(top = 8.dp, start = 4.dp, end = 4.dp)
