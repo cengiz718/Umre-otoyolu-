@@ -42,7 +42,7 @@ const msg=document.getElementById('message'), steps=document.getElementById('ste
 function trInstruction(step){
  const type=step.maneuver?.type||'devam edin';
  const mod=step.maneuver?.modifier||'';
- const names={turn:'Dönüş',depart:'Yola çıkın',arrive:'Hedefe ulaştınız',roundabout:'Döner kavşak',merge:'Yola katılın',fork:'Yol ayrımı',new name:'Yol değişimi'};
+ const names={turn:'Dönüş',depart:'Yola çıkın',arrive:'Hedefe ulaştınız',roundabout:'Döner kavşak',merge:'Yola katılın',fork:'Yol ayrımı','new name':'Yol değişimi'};
  return (names[type]||'Devam')+(mod?' • '+mod.replaceAll('_',' '):'')+(step.name?' • '+step.name:'');
 }
 async function drawRoute(origin){
