@@ -64,6 +64,11 @@ class LocalStorageManager(private val context: Context) {
         val QURAN_BOOKMARK_SURAH = intPreferencesKey("quran_bookmark_surah")
         val QURAN_COMPLETED_SURAHS = stringSetPreferencesKey("quran_completed_surahs")
         val PARKING_SPOT_JSON = stringPreferencesKey("parking_spot_json")
+        val QURAN_MUSHAF_STYLE = stringPreferencesKey("quran_mushaf_style")
+        val QURAN_FONT_FAMILY = stringPreferencesKey("quran_font_family")
+        val QURAN_COLORED_TAJWID = booleanPreferencesKey("quran_colored_tajwid")
+        val APK_DOWNLOAD_URL = stringPreferencesKey("apk_download_url")
+        val UPDATE_CHECK_URL = stringPreferencesKey("update_check_url")
     }
 
     val favoriteGuideIdsFlow: Flow<Set<String>> = context.umreDataStore.data.map { prefs ->
